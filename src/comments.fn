@@ -1,0 +1,72 @@
+package keyfile
+
+import std.text
+import texts
+
+fn commentValue(comment String) String {
+    if comment == "" return ""
+    const lines = texts.Split(comment, 10)
+    var out = ""
+    var index = 0
+    while index < lines.Len() {
+        if index > 0 {
+            out += "\n"
+        }
+        out += "#" + lines.At(index)
+        index += 1
+    }
+    out
+}
+
+fn uncommented(line String) String {
+    if text.ByteLen(line) > 0 && texts.ByteAt(line, 0) == 35 {
+        return texts.Slice(line, 1, text.ByteLen(line))
+    }
+    text.Copy(line)
+}
+
+fn commentText(value String, last bool) String {
+    var out = ""
+    const lines = texts.Split(value, 10)
+    var index = 0
+    while index < lines.Len() {
+        if index > 0 {
+            out += "\n"
+        }
+        out += uncommented(lines.At(index))
+        index += 1
+    }
+    if !last {
+        out += "\n"
+    }
+    out
+}
+
+fn commentsOf(file KeyFile, start i32, end i32) Option<String> {
+    if start >= end return .None
+    var out = ""
+    var index = start
+    while index < end {
+        out += commentText(file.values.At(index), index == end - 1)
+        index += 1
+    }
+    .Some(out)
+}
+
+fn trailingStart(file KeyFile, start i32, end i32) i32 {
+    var at = end
+    while at > start && file.isComment(at - 1) {
+        at -= 1
+    }
+    at
+}
+
+fn replaceComments(
+    &file KeyFile,
+    start i32,
+    end i32,
+    comment String
+) void {
+    file.removeRange(start, end)
+    file.insert(start, "c", "", commentValue(comment), false)
+}

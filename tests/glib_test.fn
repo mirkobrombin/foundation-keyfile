@@ -1,0 +1,2548 @@
+package keyfile
+
+test "GLib: basic-0" {
+    const found = run(
+        0,
+        "2320746f7020636f6d6d656e740a0a5b46697273" +
+        "745d0a23206b657920636f6d6d656e740a6e616d" +
+        "653d56616c75650a656d7074793d0a7370616365" +
+        "64203d207061646465642076616c756520200a0a" +
+        "5b5365636f6e642047726f75705d0a6c6973743d" +
+        "613b623b633b0a6573633d6c696e655c6e6f6e65" +
+        "5c747461625c7373706163655c5c6261636b5c72" +
+        "63720a626f6f6c3d747275650a6e756d3d34320a",
+        "groups\nstart\nkeys\tFirst\nkeys\tSecond Grou" +
+        "p\nkeys\tMissing\nraw\tFirst\tname\nraw\tFirst\t" +
+        "spaced\nraw\tFirst\tempty\nstr\tSecond Group\t" +
+        "esc\nlist\tSecond Group\tlist\nbool\tSecond G" +
+        "roup\tbool\nint\tSecond Group\tnum\nraw\tMissi" +
+        "ng\tname\nraw\tFirst\tmissing\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 2 [First] [Second Group]\nsta" +
+        "rt First\nlist 3 [name] [empty] [spaced]\n" +
+        "list 4 [list] [esc] [bool] [num]\nerror: " +
+        "4 Key file does not have group “Missing”" +
+        "\nraw Value\nraw padded value  \nraw \nstr l" +
+        "ine\\none\\ttab space\\\\back\\rcr\nlist 3 [a]" +
+        " [b] [c]\nbool 1\nint 42\nerror: 4 Key file" +
+        " does not have group “Missing”\nerror: 3 " +
+        "Key file does not have key “missing” in " +
+        "group “First”\ndump [First]\\nname=Value\\n" +
+        "empty=\\nspaced=padded value  \\n\\n[Second" +
+        " Group]\\nlist=a;b;c;\\nesc=line\\\\none\\\\tt" +
+        "ab\\\\sspace\\\\\\\\back\\\\rcr\\nbool=true\\nnum=" +
+        "42\\n\n"
+    )
+}
+
+test "GLib: basic-1" {
+    const found = run(
+        1,
+        "2320746f7020636f6d6d656e740a0a5b46697273" +
+        "745d0a23206b657920636f6d6d656e740a6e616d" +
+        "653d56616c75650a656d7074793d0a7370616365" +
+        "64203d207061646465642076616c756520200a0a" +
+        "5b5365636f6e642047726f75705d0a6c6973743d" +
+        "613b623b633b0a6573633d6c696e655c6e6f6e65" +
+        "5c747461625c7373706163655c5c6261636b5c72" +
+        "63720a626f6f6c3d747275650a6e756d3d34320a",
+        "groups\nstart\nkeys\tFirst\nkeys\tSecond Grou" +
+        "p\nkeys\tMissing\nraw\tFirst\tname\nraw\tFirst\t" +
+        "spaced\nraw\tFirst\tempty\nstr\tSecond Group\t" +
+        "esc\nlist\tSecond Group\tlist\nbool\tSecond G" +
+        "roup\tbool\nint\tSecond Group\tnum\nraw\tMissi" +
+        "ng\tname\nraw\tFirst\tmissing\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 2 [First] [Second Group]\nsta" +
+        "rt First\nlist 3 [name] [empty] [spaced]\n" +
+        "list 4 [list] [esc] [bool] [num]\nerror: " +
+        "4 Key file does not have group “Missing”" +
+        "\nraw Value\nraw padded value  \nraw \nstr l" +
+        "ine\\none\\ttab space\\\\back\\rcr\nlist 3 [a]" +
+        " [b] [c]\nbool 1\nint 42\nerror: 4 Key file" +
+        " does not have group “Missing”\nerror: 3 " +
+        "Key file does not have key “missing” in " +
+        "group “First”\ndump # top comment\\n\\n[Fir" +
+        "st]\\n# key comment\\nname=Value\\nempty=\\n" +
+        "spaced=padded value  \\n\\n[Second Group]\\" +
+        "nlist=a;b;c;\\nesc=line\\\\none\\\\ttab\\\\sspa" +
+        "ce\\\\\\\\back\\\\rcr\\nbool=true\\nnum=42\\n\n"
+    )
+}
+
+test "GLib: basic-2" {
+    const found = run(
+        2,
+        "2320746f7020636f6d6d656e740a0a5b46697273" +
+        "745d0a23206b657920636f6d6d656e740a6e616d" +
+        "653d56616c75650a656d7074793d0a7370616365" +
+        "64203d207061646465642076616c756520200a0a" +
+        "5b5365636f6e642047726f75705d0a6c6973743d" +
+        "613b623b633b0a6573633d6c696e655c6e6f6e65" +
+        "5c747461625c7373706163655c5c6261636b5c72" +
+        "63720a626f6f6c3d747275650a6e756d3d34320a",
+        "groups\nstart\nkeys\tFirst\nkeys\tSecond Grou" +
+        "p\nkeys\tMissing\nraw\tFirst\tname\nraw\tFirst\t" +
+        "spaced\nraw\tFirst\tempty\nstr\tSecond Group\t" +
+        "esc\nlist\tSecond Group\tlist\nbool\tSecond G" +
+        "roup\tbool\nint\tSecond Group\tnum\nraw\tMissi" +
+        "ng\tname\nraw\tFirst\tmissing\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 2 [First] [Second Group]\nsta" +
+        "rt First\nlist 3 [name] [empty] [spaced]\n" +
+        "list 4 [list] [esc] [bool] [num]\nerror: " +
+        "4 Key file does not have group “Missing”" +
+        "\nraw Value\nraw padded value  \nraw \nstr l" +
+        "ine\\none\\ttab space\\\\back\\rcr\nlist 3 [a]" +
+        " [b] [c]\nbool 1\nint 42\nerror: 4 Key file" +
+        " does not have group “Missing”\nerror: 3 " +
+        "Key file does not have key “missing” in " +
+        "group “First”\ndump [First]\\nname=Value\\n" +
+        "empty=\\nspaced=padded value  \\n\\n[Second" +
+        " Group]\\nlist=a;b;c;\\nesc=line\\\\none\\\\tt" +
+        "ab\\\\sspace\\\\\\\\back\\\\rcr\\nbool=true\\nnum=" +
+        "42\\n\n"
+    )
+}
+
+test "GLib: basic-3" {
+    const found = run(
+        3,
+        "2320746f7020636f6d6d656e740a0a5b46697273" +
+        "745d0a23206b657920636f6d6d656e740a6e616d" +
+        "653d56616c75650a656d7074793d0a7370616365" +
+        "64203d207061646465642076616c756520200a0a" +
+        "5b5365636f6e642047726f75705d0a6c6973743d" +
+        "613b623b633b0a6573633d6c696e655c6e6f6e65" +
+        "5c747461625c7373706163655c5c6261636b5c72" +
+        "63720a626f6f6c3d747275650a6e756d3d34320a",
+        "groups\nstart\nkeys\tFirst\nkeys\tSecond Grou" +
+        "p\nkeys\tMissing\nraw\tFirst\tname\nraw\tFirst\t" +
+        "spaced\nraw\tFirst\tempty\nstr\tSecond Group\t" +
+        "esc\nlist\tSecond Group\tlist\nbool\tSecond G" +
+        "roup\tbool\nint\tSecond Group\tnum\nraw\tMissi" +
+        "ng\tname\nraw\tFirst\tmissing\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 2 [First] [Second Group]\nsta" +
+        "rt First\nlist 3 [name] [empty] [spaced]\n" +
+        "list 4 [list] [esc] [bool] [num]\nerror: " +
+        "4 Key file does not have group “Missing”" +
+        "\nraw Value\nraw padded value  \nraw \nstr l" +
+        "ine\\none\\ttab space\\\\back\\rcr\nlist 3 [a]" +
+        " [b] [c]\nbool 1\nint 42\nerror: 4 Key file" +
+        " does not have group “Missing”\nerror: 3 " +
+        "Key file does not have key “missing” in " +
+        "group “First”\ndump # top comment\\n\\n[Fir" +
+        "st]\\n# key comment\\nname=Value\\nempty=\\n" +
+        "spaced=padded value  \\n\\n[Second Group]\\" +
+        "nlist=a;b;c;\\nesc=line\\\\none\\\\ttab\\\\sspa" +
+        "ce\\\\\\\\back\\\\rcr\\nbool=true\\nnum=42\\n\n"
+    )
+}
+
+test "GLib: comments" {
+    const found = run(
+        1,
+        "2320686561640a237365636f6e640a0a5b415d0a" +
+        "2363310a2020232063320a6b3d760a0a23746169" +
+        "6c0a5b425d0a783d310a",
+        "comment\t-\t-\ncomment\tA\t-\ncomment\tA\tk\ncomm" +
+        "ent\tB\tx\ncomment\tB\t-\ncomment\tZ\t-\ndump\nset" +
+        "comment\tA\tk\tnew\\ncomment\ndump\nsetcomment" +
+        "\t-\t-\ttop\ndump\nsetcomment\tB\t-\tgroupc\ndump" +
+        "\ndelcomment\tA\tk\ndump\ndelcomment\t-\t-\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ncomment  head\\nsecond\\n\ncomment  " +
+        "head\\nsecond\\n\ncomment c1\\n  # c2\ncommen" +
+        "t none\ncomment \\ntail\nerror: 4 Key file " +
+        "does not have group “Z”\ndump # head\\n#se" +
+        "cond\\n\\n[A]\\n#c1\\n  # c2\\nk=v\\n\\n#tail\\n" +
+        "[B]\\nx=1\\n\nok\ndump # head\\n#second\\n\\n[A" +
+        "]\\n#new\\n#comment\\nk=v\\n\\n#tail\\n[B]\\nx=" +
+        "1\\n\nok\ndump #top\\n[A]\\n#new\\n#comment\\nk" +
+        "=v\\n\\n#tail\\n[B]\\nx=1\\n\nok\ndump #top\\n[A" +
+        "]\\n#new\\n#comment\\nk=v\\n#groupc\\n[B]\\nx=" +
+        "1\\n\nok\ndump #top\\n[A]\\nk=v\\n#groupc\\n[B]" +
+        "\\nx=1\\n\nok\ndump [A]\\nk=v\\n#groupc\\n[B]\\n" +
+        "x=1\\n\n"
+    )
+}
+
+test "GLib: comments-dropped" {
+    const found = run(
+        0,
+        "2320686561640a5b415d0a2363310a6b3d760a0a" +
+        "0a5b425d0a0a783d310a",
+        "comment\tA\tk\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ncomment none\ndump [A]\\nk=v\\n\\n[B]" +
+        "\\nx=1\\n\n"
+    )
+}
+
+test "GLib: set-keeps-place" {
+    const found = run(
+        1,
+        "5b415d0a613d310a623d320a0a0a5b425d0a633d" +
+        "330a",
+        "set\tA\ta\t10\nset\tA\tz\t26\nset\tB\td\t4\nset\tC\te\t" +
+        "5\ndump\ndelkey\tA\tb\ndump\ndelgroup\tB\ndump\nd" +
+        "elkey\tA\tnope\ndelgroup\tNope\ndelkey\tNope\tx",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\nok\nok\ndump [A]\\na=10\\nb=2\\n" +
+        "z=26\\n\\n\\n[B]\\nc=3\\nd=4\\n\\n[C]\\ne=5\\n\nok" +
+        "\ndump [A]\\na=10\\nz=26\\n\\n\\n[B]\\nc=3\\nd=4" +
+        "\\n\\n[C]\\ne=5\\n\nok\ndump [A]\\na=10\\nz=26\\n" +
+        "\\n\\n[C]\\ne=5\\n\nerror: 3 Key file does no" +
+        "t have key “nope” in group “A”\nerror: 4 " +
+        "Key file does not have group “Nope”\nerro" +
+        "r: 4 Key file does not have group “Nope”" +
+        "\n"
+    )
+}
+
+test "GLib: set-escapes" {
+    const found = run(
+        0,
+        "5b415d0a",
+        "setstr\tA\ts\t\\tlead tab\nsetstr\tA\tt\t lead s" +
+        "pace\nsetstr\tA\tu\tmid\\tdle  space\\n\nsetstr" +
+        "\tA\tv\tback\\\\slash;semi\nsetstr\tA\tw\ttrail \n" +
+        "dump\nstr\tA\ts\nstr\tA\tt\nstr\tA\tu\nstr\tA\tv\nstr" +
+        "\tA\tw\nsetlist\tA\tl\ta|b;c|\\tx| y|\ndump\nlist" +
+        "\tA\tl\nsetlist\tA\tm\tone\nlist\tA\tm\ndump\nsetbo" +
+        "ol\tA\tb\t1\nsetbool\tA\tc\t0\nsetint\tA\ti\t-77\ndu" +
+        "mp",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\nok\nok\nok\ndump [A]\\ns=\\\\tlea" +
+        "d tab\\nt=\\\\slead space\\nu=mid\\tdle  spac" +
+        "e\\\\n\\nv=back\\\\\\\\slash;semi\\nw=trail \\n\ns" +
+        "tr \\tlead tab\nstr  lead space\nstr mid\\td" +
+        "le  space\\n\nstr back\\\\slash;semi\nstr tra" +
+        "il \nok\ndump [A]\\ns=\\\\tlead tab\\nt=\\\\slea" +
+        "d space\\nu=mid\\tdle  space\\\\n\\nv=back\\\\\\" +
+        "\\slash;semi\\nw=trail \\nl=a;b\\\\;c;\\\\tx;\\\\" +
+        "sy;;\\n\nlist 5 [a] [b;c] [\\tx] [ y] []\nok" +
+        "\nlist 1 [one]\ndump [A]\\ns=\\\\tlead tab\\nt" +
+        "=\\\\slead space\\nu=mid\\tdle  space\\\\n\\nv=" +
+        "back\\\\\\\\slash;semi\\nw=trail \\nl=a;b\\\\;c;" +
+        "\\\\tx;\\\\sy;;\\nm=one;\\n\nok\nok\nok\ndump [A]\\" +
+        "ns=\\\\tlead tab\\nt=\\\\slead space\\nu=mid\\t" +
+        "dle  space\\\\n\\nv=back\\\\\\\\slash;semi\\nw=t" +
+        "rail \\nl=a;b\\\\;c;\\\\tx;\\\\sy;;\\nm=one;\\nb=" +
+        "true\\nc=false\\ni=-77\\n\n"
+    )
+}
+
+test "GLib: string-errors" {
+    const found = run(
+        0,
+        "5b415d0a613d785c71790a623d656e64735c0a63" +
+        "3d5c730a643d20206c6561640a653d7461625c74" +
+        "7461620a663d5c3b0a673d615c3b623b630a",
+        "str\tA\ta\nstr\tA\tb\nstr\tA\tc\nraw\tA\td\nstr\tA\td\n" +
+        "str\tA\te\nstr\tA\tf\nlist\tA\tf\nlist\tA\tg\nlist\tA" +
+        "\ta\nraw\tA\ta",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nerror: 5 Key file contains key “a" +
+        "” which has a value that cannot be inter" +
+        "preted.\nerror: 5 Key file contains key “" +
+        "b” which has a value that cannot be inte" +
+        "rpreted.\nstr  \nraw lead\nstr lead\nstr tab" +
+        "\\ttab\nerror: 5 Key file contains key “f”" +
+        " which has a value that cannot be interp" +
+        "reted.\nlist 1 [;]\nlist 2 [a;b] [c]\nerror" +
+        ": 5 Key file contains key “a” which has " +
+        "a value that cannot be interpreted.\nraw " +
+        "x\\\\qy\n"
+    )
+}
+
+test "GLib: lists" {
+    const found = run(
+        0,
+        "5b4c5d0a613d0a623d3b0a633d3b3b0a643d783b" +
+        "3b790a653d780a663d783b790a673d5c733b5c74" +
+        "0a683d615c5c3b620a",
+        "list\tL\ta\nlist\tL\tb\nlist\tL\tc\nlist\tL\td\nlist" +
+        "\tL\te\nlist\tL\tf\nlist\tL\tg\nlist\tL\th",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 0\nlist 1 []\nlist 2 [] []\nlis" +
+        "t 3 [x] [] [y]\nlist 1 [x]\nlist 2 [x] [y]" +
+        "\nlist 2 [ ] [\\t]\nlist 2 [a\\\\] [b]\n"
+    )
+}
+
+test "GLib: booleans" {
+    const found = run(
+        0,
+        "5b425d0a613d747275650a623d66616c73650a63" +
+        "3d310a643d300a653d547275650a663d7965730a" +
+        "673d74727565200a683d20747275650a693d0a6a" +
+        "3d74727565780a",
+        "bool\tB\ta\nbool\tB\tb\nbool\tB\tc\nbool\tB\td\nbool" +
+        "\tB\te\nbool\tB\tf\nbool\tB\tg\nbool\tB\th\nbool\tB\ti" +
+        "\nbool\tB\tj\nraw\tB\tg\nraw\tB\th",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nbool 1\nbool 0\nbool 1\nbool 0\nerror" +
+        ": 5 Key file contains key “e” which has " +
+        "a value that cannot be interpreted.\nerro" +
+        "r: 5 Key file contains key “f” which has" +
+        " a value that cannot be interpreted.\nboo" +
+        "l 1\nbool 1\nerror: 5 Key file contains ke" +
+        "y “i” which has a value that cannot be i" +
+        "nterpreted.\nerror: 5 Key file contains k" +
+        "ey “j” which has a value that cannot be " +
+        "interpreted.\nraw true \nraw true\n"
+    )
+}
+
+test "GLib: integers" {
+    const found = run(
+        0,
+        "5b495d0a613d31320a623d2d350a633d2b370a64" +
+        "3d20330a653d33200a663d307831300a673d312e" +
+        "350a683d0a693d39393939393939393939390a6a" +
+        "3d3030370a6b3d2d300a6c3d3932323333373230" +
+        "33363835343737353830370a6d3d313834343637" +
+        "34343037333730393535313631350a6e3d2d310a",
+        "int\tI\ta\nint\tI\tb\nint\tI\tc\nint\tI\td\nint\tI\te\n" +
+        "int\tI\tf\nint\tI\tg\nint\tI\th\nint\tI\ti\nint\tI\tj\n" +
+        "int\tI\tk\nint64\tI\ti\nint64\tI\tl\nint64\tI\tm\nui" +
+        "nt64\tI\tm\nuint64\tI\tn\nint64\tI\tg\nuint64\tI\tc",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nint 12\nint -5\nint 7\nint 3\nint 3\ne" +
+        "rror: 5 Key file contains key “f” in gro" +
+        "up “I” which has a value that cannot be " +
+        "interpreted.\nerror: 5 Key file contains " +
+        "key “g” in group “I” which has a value t" +
+        "hat cannot be interpreted.\nerror: 5 Key " +
+        "file contains key “h” in group “I” which" +
+        " has a value that cannot be interpreted." +
+        "\nerror: 5 Key file contains key “i” in g" +
+        "roup “I” which has a value that cannot b" +
+        "e interpreted.\nint 7\nint 0\nint64 9999999" +
+        "9999\nint64 9223372036854775807\nint64 922" +
+        "3372036854775807\nuint64 1844674407370955" +
+        "1615\nuint64 18446744073709551615\nerror: " +
+        "5 Key “g” in group “I” has value “1.5” w" +
+        "here int64 was expected\nuint64 7\n"
+    )
+}
+
+test "GLib: doubles" {
+    const found = run(
+        0,
+        "5b445d0a613d312e350a623d2d3265330a633d78" +
+        "0a643d20340a653d34200a663d696e660a673d31" +
+        "2c350a",
+        "double\tD\ta\ndouble\tD\tb\ndouble\tD\tc\ndouble\t" +
+        "D\td\ndouble\tD\te\ndouble\tD\tf\ndouble\tD\tg",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndouble 1.5\ndouble -2000\nerror: 5 " +
+        "Key file contains key “c” in group “D” w" +
+        "hich has a value that cannot be interpre" +
+        "ted.\ndouble 4\nerror: 5 Key file contains" +
+        " key “e” in group “D” which has a value " +
+        "that cannot be interpreted.\ndouble inf\ne" +
+        "rror: 5 Key file contains key “g” in gro" +
+        "up “D” which has a value that cannot be " +
+        "interpreted.\n"
+    )
+}
+
+test "GLib: locale-0" {
+    const found = run(
+        0,
+        "5b4465736b746f7020456e7472795d0a4e616d65" +
+        "3d506c61696e0a4e616d655b64655d3d44657574" +
+        "7363680a4e616d655b64655f44455d3d44657574" +
+        "7363682044450a4e616d655b7372406c6174696e" +
+        "5d3d537270736b690a4e616d655b70745f42525d" +
+        "3d42726173696c0a4e616d655b656e5f55532e55" +
+        "54462d385d3d436f64657365740a4b6579776f72" +
+        "64733d613b623b0a4b6579776f7264735b64655d" +
+        "3d783b793b0a436f6d6d656e745b66725d3d5365" +
+        "756c656d656e740a",
+        "loc\tDesktop Entry\tName\tde\nloc\tDesktop En" +
+        "try\tName\tde_DE\nloc\tDesktop Entry\tName\tde" +
+        "_AT\nloc\tDesktop Entry\tName\tde_DE.UTF-8@e" +
+        "uro\nloc\tDesktop Entry\tName\tsr@latin\nloc\t" +
+        "Desktop Entry\tName\tsr_RS@latin\nloc\tDeskt" +
+        "op Entry\tName\tpt\nloc\tDesktop Entry\tName\t" +
+        "pt_BR\nloc\tDesktop Entry\tName\ten_US.UTF-8" +
+        "\nloc\tDesktop Entry\tName\ten_US\nloc\tDeskto" +
+        "p Entry\tName\tit\nloc\tDesktop Entry\tCommen" +
+        "t\tit\nloc\tDesktop Entry\tComment\tfr_FR\nloc" +
+        "\tDesktop Entry\tMissing\tde\nlocfor\tDesktop" +
+        " Entry\tName\tde_AT\nlocfor\tDesktop Entry\tN" +
+        "ame\tit\nlocfor\tDesktop Entry\tComment\tit\nl" +
+        "ocfor\tDesktop Entry\tName\tsr_RS@latin\nloc" +
+        "list\tDesktop Entry\tKeywords\tde_CH\nloclis" +
+        "t\tDesktop Entry\tKeywords\tit\nkeys\tDesktop" +
+        " Entry\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nloc Plain\nloc Plain\nloc Plain\nloc" +
+        " Plain\nloc Plain\nloc Plain\nloc Plain\nloc" +
+        " Plain\nloc Plain\nloc Plain\nloc Plain\nerr" +
+        "or: 3 Key file does not have key “Commen" +
+        "t” in group “Desktop Entry”\nerror: 3 Key" +
+        " file does not have key “Comment” in gro" +
+        "up “Desktop Entry”\nerror: 3 Key file doe" +
+        "s not have key “Missing” in group “Deskt" +
+        "op Entry”\nlocfor none\nlocfor none\nlocfor" +
+        " none\nlocfor none\nlist 2 [a] [b]\nlist 2 " +
+        "[a] [b]\nlist 2 [Name] [Keywords]\ndump [D" +
+        "esktop Entry]\\nName=Plain\\nKeywords=a;b;" +
+        "\\n\n"
+    )
+}
+
+test "GLib: locale-2" {
+    const found = run(
+        2,
+        "5b4465736b746f7020456e7472795d0a4e616d65" +
+        "3d506c61696e0a4e616d655b64655d3d44657574" +
+        "7363680a4e616d655b64655f44455d3d44657574" +
+        "7363682044450a4e616d655b7372406c6174696e" +
+        "5d3d537270736b690a4e616d655b70745f42525d" +
+        "3d42726173696c0a4e616d655b656e5f55532e55" +
+        "54462d385d3d436f64657365740a4b6579776f72" +
+        "64733d613b623b0a4b6579776f7264735b64655d" +
+        "3d783b793b0a436f6d6d656e745b66725d3d5365" +
+        "756c656d656e740a",
+        "loc\tDesktop Entry\tName\tde\nloc\tDesktop En" +
+        "try\tName\tde_DE\nloc\tDesktop Entry\tName\tde" +
+        "_AT\nloc\tDesktop Entry\tName\tde_DE.UTF-8@e" +
+        "uro\nloc\tDesktop Entry\tName\tsr@latin\nloc\t" +
+        "Desktop Entry\tName\tsr_RS@latin\nloc\tDeskt" +
+        "op Entry\tName\tpt\nloc\tDesktop Entry\tName\t" +
+        "pt_BR\nloc\tDesktop Entry\tName\ten_US.UTF-8" +
+        "\nloc\tDesktop Entry\tName\ten_US\nloc\tDeskto" +
+        "p Entry\tName\tit\nloc\tDesktop Entry\tCommen" +
+        "t\tit\nloc\tDesktop Entry\tComment\tfr_FR\nloc" +
+        "\tDesktop Entry\tMissing\tde\nlocfor\tDesktop" +
+        " Entry\tName\tde_AT\nlocfor\tDesktop Entry\tN" +
+        "ame\tit\nlocfor\tDesktop Entry\tComment\tit\nl" +
+        "ocfor\tDesktop Entry\tName\tsr_RS@latin\nloc" +
+        "list\tDesktop Entry\tKeywords\tde_CH\nloclis" +
+        "t\tDesktop Entry\tKeywords\tit\nkeys\tDesktop" +
+        " Entry\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nloc Deutsch\nloc Deutsch DE\nloc De" +
+        "utsch\nloc Deutsch DE\nloc Srpski\nloc Srps" +
+        "ki\nloc Plain\nloc Brasil\nloc Codeset\nloc " +
+        "Plain\nloc Plain\nerror: 3 Key file does n" +
+        "ot have key “Comment” in group “Desktop " +
+        "Entry”\nloc Seulement\nerror: 3 Key file d" +
+        "oes not have key “Missing” in group “Des" +
+        "ktop Entry”\nlocfor de\nlocfor none\nlocfor" +
+        " none\nlocfor sr@latin\nlist 2 [x] [y]\nlis" +
+        "t 2 [a] [b]\nlist 9 [Name] [Name[de]] [Na" +
+        "me[de_DE]] [Name[sr@latin]] [Name[pt_BR]" +
+        "] [Name[en_US.UTF-8]] [Keywords] [Keywor" +
+        "ds[de]] [Comment[fr]]\ndump [Desktop Entr" +
+        "y]\\nName=Plain\\nName[de]=Deutsch\\nName[d" +
+        "e_DE]=Deutsch DE\\nName[sr@latin]=Srpski\\" +
+        "nName[pt_BR]=Brasil\\nName[en_US.UTF-8]=C" +
+        "odeset\\nKeywords=a;b;\\nKeywords[de]=x;y;" +
+        "\\nComment[fr]=Seulement\\n\n"
+    )
+}
+
+test "GLib: locale-set" {
+    const found = run(
+        0,
+        "5b415d0a4e616d653d780a",
+        "setloc\tA\tName\tde\tHallo\nsetloc\tA\tName\tfr\t" +
+        "\\tBonjour\ndump\nloc\tA\tName\tde\nkeys\tA\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\ndump [A]\\nName=x\\nName[de]=" +
+        "Hallo\\nName[fr]=\\\\tBonjour\\n\nloc Hallo\nl" +
+        "ist 3 [Name] [Name[de]] [Name[fr]]\ndump " +
+        "[A]\\nName=x\\nName[de]=Hallo\\nName[fr]=\\\\" +
+        "tBonjour\\n\n"
+    )
+}
+
+test "GLib: duplicates" {
+    const found = run(
+        0,
+        "5b415d0a6b3d310a6b3d320a5b425d0a783d310a" +
+        "5b415d0a6b3d330a6d3d340a",
+        "groups\nkeys\tA\nraw\tA\tk\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 2 [A] [B]\nlist 4 [k] [k] [k]" +
+        " [m]\nraw 3\ndump [A]\\nk=1\\nk=2\\n\\nk=3\\nm=" +
+        "4\\n[B]\\nx=1\\n\n"
+    )
+}
+
+test "GLib: duplicates-comments" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a23630a6b3d320a",
+        "keys\tA\nraw\tA\tk\ncomment\tA\tk\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 2 [k] [k]\nraw 2\ncomment c\ndu" +
+        "mp [A]\\nk=1\\n#c\\nk=2\\n\n"
+    )
+}
+
+test "GLib: whitespace" {
+    const found = run(
+        0,
+        "20205b415d0a096b203d20760a6b323d20207632" +
+        "0a206b33203d76330a6b34093d097634090a5b42" +
+        "5d2020200a5b435d090a783d310a",
+        "groups\nkeys\tA\nraw\tA\tk\nraw\tA\tk2\nraw\tA\tk3\n" +
+        "raw\tA\tk4\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 3 [A] [B] [C]\nlist 4 [k] [k2" +
+        "] [k3] [k4]\nraw v\nraw v2\nraw v3\nraw v4\\t" +
+        "\ndump [A]\\nk=v\\nk2=v2\\nk3=v3\\nk4=v4\\t\\n\\" +
+        "n[B]\\n\\n[C]\\nx=1\\n\n"
+    )
+}
+
+test "GLib: crlf" {
+    const found = run(
+        0,
+        "5b415d0d0a6b3d760d0a6d3d6e0d0a",
+        "keys\tA\nraw\tA\tk\nraw\tA\tm\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 2 [k] [m]\nraw v\nraw n\ndump [" +
+        "A]\\nk=v\\nm=n\\n\n"
+    )
+}
+
+test "GLib: parse-0" {
+    const found = run(
+        0,
+        "6b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 4 Key file does not start with a " +
+        "group\n"
+    )
+}
+
+test "GLib: parse-keep-0" {
+    const found = run(
+        1,
+        "6b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 4 Key file does not start with a " +
+        "group\n"
+    )
+}
+
+test "GLib: parse-1" {
+    const found = run(
+        0,
+        "5b415d0a6e6f74206120706169720a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “not a p" +
+        "air” which is not a key-value pair, grou" +
+        "p, or comment\n"
+    )
+}
+
+test "GLib: parse-keep-1" {
+    const found = run(
+        1,
+        "5b415d0a6e6f74206120706169720a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “not a p" +
+        "air” which is not a key-value pair, grou" +
+        "p, or comment\n"
+    )
+}
+
+test "GLib: parse-2" {
+    const found = run(
+        0,
+        "5b410a6b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “[A” whi" +
+        "ch is not a key-value pair, group, or co" +
+        "mment\n"
+    )
+}
+
+test "GLib: parse-keep-2" {
+    const found = run(
+        1,
+        "5b410a6b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “[A” whi" +
+        "ch is not a key-value pair, group, or co" +
+        "mment\n"
+    )
+}
+
+test "GLib: parse-3" {
+    const found = run(
+        0,
+        "5b5d0a6b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid group name: \n"
+    )
+}
+
+test "GLib: parse-keep-3" {
+    const found = run(
+        1,
+        "5b5d0a6b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid group name: \n"
+    )
+}
+
+test "GLib: parse-4" {
+    const found = run(
+        0,
+        "5b415d780a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “[A]x” w" +
+        "hich is not a key-value pair, group, or " +
+        "comment\n"
+    )
+}
+
+test "GLib: parse-keep-4" {
+    const found = run(
+        1,
+        "5b415d780a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “[A]x” w" +
+        "hich is not a key-value pair, group, or " +
+        "comment\n"
+    )
+}
+
+test "GLib: parse-5" {
+    const found = run(
+        0,
+        "5b415d0a3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “=v” whi" +
+        "ch is not a key-value pair, group, or co" +
+        "mment\n"
+    )
+}
+
+test "GLib: parse-keep-5" {
+    const found = run(
+        1,
+        "5b415d0a3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “=v” whi" +
+        "ch is not a key-value pair, group, or co" +
+        "mment\n"
+    )
+}
+
+test "GLib: parse-6" {
+    const found = run(
+        0,
+        "5b415d0a6b5b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[\n"
+    )
+}
+
+test "GLib: parse-keep-6" {
+    const found = run(
+        1,
+        "5b415d0a6b5b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[\n"
+    )
+}
+
+test "GLib: parse-7" {
+    const found = run(
+        0,
+        "5b415d0a6b5b64653d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[de\n"
+    )
+}
+
+test "GLib: parse-keep-7" {
+    const found = run(
+        1,
+        "5b415d0a6b5b64653d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[de\n"
+    )
+}
+
+test "GLib: parse-8" {
+    const found = run(
+        0,
+        "5b415d0a6b5b64655d783d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[de]x\n"
+    )
+}
+
+test "GLib: parse-keep-8" {
+    const found = run(
+        1,
+        "5b415d0a6b5b64655d783d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[de]x\n"
+    )
+}
+
+test "GLib: parse-9" {
+    const found = run(
+        0,
+        "5b415d0a6b206b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk k=" +
+        "v\\n\n"
+    )
+}
+
+test "GLib: parse-keep-9" {
+    const found = run(
+        1,
+        "5b415d0a6b206b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk k=v\\n\n"
+    )
+}
+
+test "GLib: parse-10" {
+    const found = run(
+        0,
+        "5b415d0a206b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk=v\\" +
+        "n\n"
+    )
+}
+
+test "GLib: parse-keep-10" {
+    const found = run(
+        1,
+        "5b415d0a206b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk=v\\n\n"
+    )
+}
+
+test "GLib: parse-11" {
+    const found = run(
+        0,
+        "5b415d5d0a6b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “[A]]” w" +
+        "hich is not a key-value pair, group, or " +
+        "comment\n"
+    )
+}
+
+test "GLib: parse-keep-11" {
+    const found = run(
+        1,
+        "5b415d5d0a6b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “[A]]” w" +
+        "hich is not a key-value pair, group, or " +
+        "comment\n"
+    )
+}
+
+test "GLib: parse-12" {
+    const found = run(
+        0,
+        "5b415b425d0a6b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid group name: A[B\n"
+    )
+}
+
+test "GLib: parse-keep-12" {
+    const found = run(
+        1,
+        "5b415b425d0a6b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid group name: A[B\n"
+    )
+}
+
+test "GLib: parse-13" {
+    const found = run(
+        0,
+        "5b415d0a6b3dff0a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk=\\3" +
+        "57\\277\\275\\n\n"
+    )
+}
+
+test "GLib: parse-keep-13" {
+    const found = run(
+        1,
+        "5b415d0a6b3dff0a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk=\\357\\277\\275\\n\n"
+    )
+}
+
+test "GLib: parse-14" {
+    const found = run(
+        0,
+        "5b415d0aff3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\n\\357" +
+        "\\277\\275=v\\n\n"
+    )
+}
+
+test "GLib: parse-keep-14" {
+    const found = run(
+        1,
+        "5b415d0aff3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\n\\357\\277\\275=v\\n\n"
+    )
+}
+
+test "GLib: parse-15" {
+    const found = run(
+        0,
+        "5b415d0a6b3d5c3337370a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk=\\\\" +
+        "377\\n\n"
+    )
+}
+
+test "GLib: parse-keep-15" {
+    const found = run(
+        1,
+        "5b415d0a6b3d5c3337370a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk=\\\\377\\n\n"
+    )
+}
+
+test "GLib: parse-16" {
+    const found = run(
+        0,
+        "5b415d0a6b65795c783d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nkey\\" +
+        "\\x=v\\n\n"
+    )
+}
+
+test "GLib: parse-keep-16" {
+    const found = run(
+        1,
+        "5b415d0a6b65795c783d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nkey\\\\x=v\\n\n"
+    )
+}
+
+test "GLib: parse-17" {
+    const found = run(
+        0,
+        "5b415d0a6b3d3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk==v" +
+        "\\n\n"
+    )
+}
+
+test "GLib: parse-keep-17" {
+    const found = run(
+        1,
+        "5b415d0a6b3d3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk==v\\n\n"
+    )
+}
+
+test "GLib: parse-18" {
+    const found = run(
+        0,
+        "5b415d0a6b5b64655d5b66725d3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[de][fr]\n"
+    )
+}
+
+test "GLib: parse-keep-18" {
+    const found = run(
+        1,
+        "5b415d0a6b5b64655d5b66725d3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[de][fr]\n"
+    )
+}
+
+test "GLib: parse-19" {
+    const found = run(
+        0,
+        "5b415d0a6b5b5d3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk[]=" +
+        "v\\n\n"
+    )
+}
+
+test "GLib: parse-keep-19" {
+    const found = run(
+        1,
+        "5b415d0a6b5b5d3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk[]=v\\n\n"
+    )
+}
+
+test "GLib: parse-20" {
+    const found = run(
+        0,
+        "5b415d0a6b5b6420655d3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[d e]\n"
+    )
+}
+
+test "GLib: parse-keep-20" {
+    const found = run(
+        1,
+        "5b415d0a6b5b6420655d3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: k[d e]\n"
+    )
+}
+
+test "GLib: parse-21" {
+    const found = run(
+        0,
+        "0a0a23630a5b415d0a6b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk=v\\" +
+        "n\n"
+    )
+}
+
+test "GLib: parse-keep-21" {
+    const found = run(
+        1,
+        "0a0a23630a5b415d0a6b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump \\n\\n#c\\n[A]\\nk=v\\n\n"
+    )
+}
+
+test "GLib: parse-22" {
+    const found = run(
+        0,
+        "5b415d0a5b415d0a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\n\n"
+    )
+}
+
+test "GLib: parse-keep-22" {
+    const found = run(
+        1,
+        "5b415d0a5b415d0a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\n\n"
+    )
+}
+
+test "GLib: parse-23" {
+    const found = run(
+        0,
+        "",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 0\nstart none\ndump \n"
+    )
+}
+
+test "GLib: parse-keep-23" {
+    const found = run(
+        1,
+        "",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump \n"
+    )
+}
+
+test "GLib: parse-24" {
+    const found = run(
+        0,
+        "0a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 0\nstart none\ndump \n"
+    )
+}
+
+test "GLib: parse-keep-24" {
+    const found = run(
+        1,
+        "0a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump \\n\n"
+    )
+}
+
+test "GLib: parse-25" {
+    const found = run(
+        0,
+        "236f6e6c790a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 0\nstart none\ndump \n"
+    )
+}
+
+test "GLib: parse-keep-25" {
+    const found = run(
+        1,
+        "236f6e6c790a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump #only\\n\n"
+    )
+}
+
+test "GLib: parse-26" {
+    const found = run(
+        0,
+        "5b415d",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\n\n"
+    )
+}
+
+test "GLib: parse-keep-26" {
+    const found = run(
+        1,
+        "5b415d",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\n\n"
+    )
+}
+
+test "GLib: parse-27" {
+    const found = run(
+        0,
+        "5b415d0a6b3d76",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk=v\\" +
+        "n\n"
+    )
+}
+
+test "GLib: parse-keep-27" {
+    const found = run(
+        1,
+        "5b415d0a6b3d76",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk=v\\n\n"
+    )
+}
+
+test "GLib: parse-28" {
+    const found = run(
+        0,
+        "5b41015d0a6b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid group name: A\\001\n"
+    )
+}
+
+test "GLib: parse-keep-28" {
+    const found = run(
+        1,
+        "5b41015d0a6b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid group name: A\\001\n"
+    )
+}
+
+test "GLib: parse-29" {
+    const found = run(
+        0,
+        "5b415d0a6b013d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk\\00" +
+        "1=v\\n\n"
+    )
+}
+
+test "GLib: parse-keep-29" {
+    const found = run(
+        1,
+        "5b415d0a6b013d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk\\001=v\\n\n"
+    )
+}
+
+test "GLib: parse-30" {
+    const found = run(
+        0,
+        "5b415d0a6b3d7601770a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\nk=v\\" +
+        "001w\\n\n"
+    )
+}
+
+test "GLib: parse-keep-30" {
+    const found = run(
+        1,
+        "5b415d0a6b3d7601770a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk=v\\001w\\n\n"
+    )
+}
+
+test "GLib: parse-31" {
+    const found = run(
+        0,
+        "5b4772c3bcc39f655d0a5363686cc3bc7373656c" +
+        "3d576572740a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [Gr\\303\\274\\303\\237e]\nstar" +
+        "t Gr\\303\\274\\303\\237e\ndump [Gr\\303\\274\\3" +
+        "03\\237e]\\nSchl\\303\\274ssel=Wert\\n\n"
+    )
+}
+
+test "GLib: parse-keep-31" {
+    const found = run(
+        1,
+        "5b4772c3bcc39f655d0a5363686cc3bc7373656c" +
+        "3d576572740a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [Gr\\303\\274\\303\\237e]\\nSchl\\" +
+        "303\\274ssel=Wert\\n\n"
+    )
+}
+
+test "GLib: parse-32" {
+    const found = run(
+        0,
+        "5b415d0a6b3d760a6b5b785d3d770a5b41205d0a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 2 [A] [A ]\nstart A\ndump [A]\\" +
+        "nk=v\\n\\n[A ]\\n\n"
+    )
+}
+
+test "GLib: parse-keep-32" {
+    const found = run(
+        1,
+        "5b415d0a6b3d760a6b5b785d3d770a5b41205d0a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk=v\\n[A ]\\n\n"
+    )
+}
+
+test "GLib: parse-33" {
+    const found = run(
+        0,
+        "5b415d0a23630a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A]\nstart A\ndump [A]\\n\n"
+    )
+}
+
+test "GLib: parse-keep-33" {
+    const found = run(
+        1,
+        "5b415d0a23630a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\n#c\\n\n"
+    )
+}
+
+test "GLib: parse-34" {
+    const found = run(
+        0,
+        "5b20415d0a6b3d760a",
+        "groups\nstart\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [ A]\nstart  A\ndump [ A]\\nk" +
+        "=v\\n\n"
+    )
+}
+
+test "GLib: parse-keep-34" {
+    const found = run(
+        1,
+        "5b20415d0a6b3d760a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [ A]\\nk=v\\n\n"
+    )
+}
+
+test "GLib: set-newline" {
+    const found = run(
+        0,
+        "5b415d0a",
+        "setstr\tA\tk\ta\\nb\nset\tA\tr\ta b\ndump\nraw\tA\tr" +
+        "\nstr\tA\tk",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\ndump [A]\\nk=a\\\\nb\\nr=a b\\n\n" +
+        "raw a b\nstr a\\nb\n"
+    )
+}
+
+test "GLib: sep-keep" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a5b425d0a783d310a",
+        "comment\tB\t-\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ncomment none\ndump [A]\\nk=1\\n[B]\\n" +
+        "x=1\\n\n"
+    )
+}
+
+test "GLib: sep-none-empty" {
+    const found = run(
+        0,
+        "5b415d0a5b425d0a5b435d0a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\n\\n[B]\\n\\n[C]\\n\n"
+    )
+}
+
+test "GLib: sep-set-after-comment" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a23630a",
+        "set\tB\tx\t1\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\nk=1\\n#c\\n[B]\\nx=1\\n\n"
+    )
+}
+
+test "GLib: sep-set-after-blank" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a0a",
+        "set\tB\tx\t1\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\nk=1\\n\\n[B]\\nx=1\\n\n"
+    )
+}
+
+test "GLib: sep-set-empty-group" {
+    const found = run(
+        1,
+        "5b415d0a",
+        "set\tB\tx\t1\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\n\\n[B]\\nx=1\\n\n"
+    )
+}
+
+test "GLib: sep-set-on-empty" {
+    const found = run(
+        1,
+        "",
+        "set\tB\tx\t1\ndump\nstart",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [B]\\nx=1\\n\nstart B\n"
+    )
+}
+
+test "GLib: sep-set-on-top-comment" {
+    const found = run(
+        1,
+        "23746f700a",
+        "set\tB\tx\t1\ndump\ncomment\t-\t-\ncomment\tB\t-",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump #top\\n[B]\\nx=1\\n\ncomment " +
+        "top\ncomment top\n"
+    )
+}
+
+test "GLib: newkey-before-comment" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a23630a0a5b425d0a",
+        "set\tA\tn\t2\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\nk=1\\nn=2\\n#c\\n\\n[B]\\" +
+        "n\n"
+    )
+}
+
+test "GLib: newkey-only-comments" {
+    const found = run(
+        1,
+        "5b415d0a23630a",
+        "set\tA\tn\t2\ndump\ncomment\tA\tn",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\nn=2\\n#c\\n\ncomment no" +
+        "ne\n"
+    )
+}
+
+test "GLib: newkey-empty" {
+    const found = run(
+        1,
+        "5b415d0a5b425d0a783d310a",
+        "set\tA\tn\t2\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\nn=2\\n[B]\\nx=1\\n\n"
+    )
+}
+
+test "GLib: dup-remove" {
+    const found = run(
+        0,
+        "5b415d0a6b3d310a6b3d320a",
+        "delkey\tA\tk\nkeys\tA\nraw\tA\tk\ndump\nset\tA\tk\t9" +
+        "\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nlist 1 [k]\nerror: 3 Key file d" +
+        "oes not have key “k” in group “A”\ndump [" +
+        "A]\\nk=1\\n\nok\ndump [A]\\nk=1\\nk=9\\n\n"
+    )
+}
+
+test "GLib: dup-set" {
+    const found = run(
+        0,
+        "5b415d0a6b3d310a6b3d320a",
+        "set\tA\tk\t9\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\nk=1\\nk=9\\n\n"
+    )
+}
+
+test "GLib: comment-blank" {
+    const found = run(
+        1,
+        "5b415d0a613d310a0a23630a623d320a",
+        "comment\tA\tb\ndelcomment\tA\tb\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ncomment \\nc\nok\ndump [A]\\na=1\\nb=2" +
+        "\\n\n"
+    )
+}
+
+test "GLib: comment-set-lines" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a",
+        "setcomment\tA\tk\tone\\n\\nthree\\n\ndump\ncomme" +
+        "nt\tA\tk\nsetcomment\tA\tk\t#hash\ndump\ncomment" +
+        "\tA\tk\nsetcomment\tA\tk\t\ndump\ncomment\tA\tk",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\n#one\\n#\\n#three\\n#\\n" +
+        "k=1\\n\ncomment one\\n\\nthree\\n\nok\ndump [A]" +
+        "\\n##hash\\nk=1\\n\ncomment #hash\nok\ndump [A" +
+        "]\\n\\nk=1\\n\ncomment \n"
+    )
+}
+
+test "GLib: comment-first-group" {
+    const found = run(
+        1,
+        "23746f700a0a5b415d0a6b3d310a",
+        "setcomment\tA\t-\tgc\ndump\ncomment\t-\t-\ncomme" +
+        "nt\tA\t-\ndelcomment\tA\t-\ndump\ncomment\t-\t-",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump #gc\\n[A]\\nk=1\\n\ncomment g" +
+        "c\ncomment gc\nok\ndump [A]\\nk=1\\n\ncomment " +
+        "none\n"
+    )
+}
+
+test "GLib: comment-group-set-twice" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a23740a5b425d0a783d310a",
+        "setcomment\tB\t-\tone\nsetcomment\tB\t-\ttwo\ndu" +
+        "mp\ncomment\tB\t-\ndelcomment\tB\t-\ndump\ncomme" +
+        "nt\tB\t-",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\ndump [A]\\nk=1\\n#two\\n[B]\\nx" +
+        "=1\\n\ncomment two\nok\ndump [A]\\nk=1\\n[B]\\n" +
+        "x=1\\n\ncomment none\n"
+    )
+}
+
+test "GLib: comment-none" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a5b425d0a783d310a",
+        "comment\t-\t-\ncomment\tA\t-\ncomment\tB\t-\ncomm" +
+        "ent\tA\tk\ncomment\tA\tzz\ndelcomment\tA\tk\ndelc" +
+        "omment\tA\tzz\ndelcomment\tQ\t-\nsetcomment\tA\t" +
+        "zz\tx\nsetcomment\tQ\t-\tx",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ncomment none\ncomment none\ncomment" +
+        " none\ncomment none\nerror: 3 Key file doe" +
+        "s not have key “zz” in group “A”\nok\nerro" +
+        "r: 3 Key file does not have key “zz” in " +
+        "group “A”\nerror: 4 Key file does not hav" +
+        "e group “Q”\nerror: 3 Key file does not h" +
+        "ave key “zz” in group “A”\nerror: 4 Key f" +
+        "ile does not have group “Q”\n"
+    )
+}
+
+test "GLib: comment-top-set-empty" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a",
+        "setcomment\t-\t-\ttop\ndump\nsetcomment\t-\t-\ta" +
+        "gain\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump #top\\n[A]\\nk=1\\n\nok\ndump " +
+        "#again\\n[A]\\nk=1\\n\n"
+    )
+}
+
+test "GLib: delgroup-comments" {
+    const found = run(
+        1,
+        "23746f700a5b415d0a6b3d310a236265666f7265" +
+        "20620a5b425d0a783d310a236265666f72652063" +
+        "0a5b435d0a793d310a",
+        "delgroup\tB\ndump\ncomment\tC\t-\ndelgroup\tA\nd" +
+        "ump\nstart\ndelgroup\tC\ndump\nstart\ngroups",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump #top\\n[A]\\nk=1\\n#before b" +
+        "\\n[C]\\ny=1\\n\ncomment before b\nok\ndump #t" +
+        "op\\n[C]\\ny=1\\n\nstart C\nok\ndump #top\\n\nst" +
+        "art none\nlist 0\n"
+    )
+}
+
+test "GLib: delkey-comments" {
+    const found = run(
+        1,
+        "5b415d0a236b610a613d310a236b620a623d320a",
+        "delkey\tA\ta\ndump\ndelkey\tA\tb\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\n#ka\\n#kb\\nb=2\\n\nok\nd" +
+        "ump [A]\\n#ka\\n#kb\\n\n"
+    )
+}
+
+test "GLib: encoding" {
+    const found = run(
+        0,
+        "5b415d0a6b3dff0a6c3d613bff3b0a5b42ff5d0a" +
+        "783d310a",
+        "str\tA\tk\nraw\tA\tk\nlist\tA\tl\ngroups\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nerror: 0 Key file contains key “k" +
+        "” with value “�” which is not UTF-8\nraw " +
+        "\\357\\277\\275\nerror: 0 Key file contains " +
+        "key “l” with value “a;�;” which is not U" +
+        "TF-8\nlist 2 [A] [B\\357\\277\\275]\ndump [A]" +
+        "\\nk=\\357\\277\\275\\nl=a;\\357\\277\\275;\\n\\n[" +
+        "B\\357\\277\\275]\\nx=1\\n\n"
+    )
+}
+
+test "GLib: encoding-key" {
+    const found = run(
+        0,
+        "5b415d0aff3d760a",
+        "keys\tA\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [\\357\\277\\275]\ndump [A]\\n\\" +
+        "357\\277\\275=v\\n\n"
+    )
+}
+
+test "GLib: integers-2" {
+    const found = run(
+        0,
+        "5b495d0a613d3320780a623d0a633d2d0a643d32" +
+        "3134373438333634370a653d3231343734383336" +
+        "34380a663d2d323134373438333634380a673d2d" +
+        "323134373438333634390a683d3165330a",
+        "int\tI\ta\nint\tI\tb\nint\tI\tc\nint\tI\td\nint\tI\te\n" +
+        "int\tI\tf\nint\tI\tg\nint\tI\th\nint64\tI\ta\nint64\t" +
+        "I\tb\nuint64\tI\tb\nuint64\tI\ta\nint64\tI\tc\nuint" +
+        "64\tI\th",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nint 3\nerror: 5 Key file contains " +
+        "key “b” in group “I” which has a value t" +
+        "hat cannot be interpreted.\nerror: 5 Key " +
+        "file contains key “c” in group “I” which" +
+        " has a value that cannot be interpreted." +
+        "\nint 2147483647\nerror: 5 Key file contai" +
+        "ns key “e” in group “I” which has a valu" +
+        "e that cannot be interpreted.\nint -21474" +
+        "83648\nerror: 5 Key file contains key “g”" +
+        " in group “I” which has a value that can" +
+        "not be interpreted.\nerror: 5 Key file co" +
+        "ntains key “h” in group “I” which has a " +
+        "value that cannot be interpreted.\nerror:" +
+        " 5 Key “a” in group “I” has value “3 x” " +
+        "where int64 was expected\nerror: 5 Key “b" +
+        "” in group “I” has value “” where int64 " +
+        "was expected\nerror: 5 Key “b” in group “" +
+        "I” has value “” where uint64 was expecte" +
+        "d\nerror: 5 Key “a” in group “I” has valu" +
+        "e “3 x” where uint64 was expected\nerror:" +
+        " 5 Key “c” in group “I” has value “-” wh" +
+        "ere int64 was expected\nerror: 5 Key “h” " +
+        "in group “I” has value “1e3” where uint6" +
+        "4 was expected\n"
+    )
+}
+
+test "GLib: set-raw-space" {
+    const found = run(
+        0,
+        "5b415d0a",
+        "set\tA\tb\t true\nset\tA\tc\ttrue\t \nset\tA\td\ttr " +
+        "ue\nset\tA\ti\t 5\nset\tA\tj\t 5\nbool\tA\tb\nbool\tA" +
+        "\tc\nbool\tA\td\nint\tA\ti\nint64\tA\tj\nuint64\tA\tj" +
+        "\ndouble\tA\tj\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\nok\nok\nok\nerror: 5 Key file " +
+        "contains key “b” which has a value that " +
+        "cannot be interpreted.\nbool 1\nerror: 5 K" +
+        "ey file contains key “d” which has a val" +
+        "ue that cannot be interpreted.\nint 5\nint" +
+        "64 5\nuint64 5\ndouble 5\ndump [A]\\nb= true" +
+        "\\nc=true\\nd=tr ue\\ni= 5\\nj= 5\\n\n"
+    )
+}
+
+test "GLib: crlf-2" {
+    const found = run(
+        0,
+        "5b415d0d0a6b3d760d0d0a6d3d200d0a5b425d0d" +
+        "0a",
+        "raw\tA\tk\nraw\tA\tm\ngroups\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nraw v\\r\nraw \nlist 2 [A] [B]\ndump " +
+        "[A]\\nk=v\\r\\nm=\\n\\n[B]\\n\n"
+    )
+}
+
+test "GLib: group-line-kv" {
+    const found = run(
+        0,
+        "5b415d0a5b425d3d780a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Invalid key name: [B]\n"
+    )
+}
+
+test "GLib: bad-line-space" {
+    const found = run(
+        0,
+        "5b415d0a2020206a756e6b20686572650a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “   junk" +
+        " here” which is not a key-value pair, gr" +
+        "oup, or comment\n"
+    )
+}
+
+test "GLib: bad-before-group" {
+    const found = run(
+        0,
+        "6a756e6b0a5b415d0a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "error: 1 Key file contains line “junk” w" +
+        "hich is not a key-value pair, group, or " +
+        "comment\n"
+    )
+}
+
+test "GLib: comment-indent" {
+    const found = run(
+        1,
+        "5b415d0a20202023630a090a6b3d310a",
+        "comment\tA\tk\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ncomment    #c\\n\\t\ndump [A]\\n   #c" +
+        "\\n\\t\\nk=1\\n\n"
+    )
+}
+
+test "GLib: variants" {
+    const found = run(
+        0,
+        "",
+        "variants\tde_DE.UTF-8@euro\nvariants\tde\nva" +
+        "riants\tsr@latin\nvariants\tpt_BR\nvariants\t" +
+        "en.UTF-8\nvariants\tC\nvariants\t_X\nvariants" +
+        "\tx@y.z\nvariants\ta.b_c\nvariants\t",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 8 [de_DE.UTF-8@euro] [de_DE@" +
+        "euro] [de.UTF-8@euro] [de@euro] [de_DE.U" +
+        "TF-8] [de_DE] [de.UTF-8] [de]\nlist 1 [de" +
+        "]\nlist 2 [sr@latin] [sr]\nlist 2 [pt_BR] " +
+        "[pt]\nlist 2 [en.UTF-8] [en]\nlist 1 [C]\nl" +
+        "ist 2 [_X] []\nlist 2 [x@y.z] [x@y]\nlist " +
+        "2 [a.b_c] [a.b]\nlist 1 []\n"
+    )
+}
+
+test "GLib: start-after-delete" {
+    const found = run(
+        0,
+        "5b415d0a5b425d0a",
+        "delgroup\tA\nstart\nset\tZ\tk\tv\nstart\ngroups",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nstart B\nok\nstart B\nlist 2 [B] " +
+        "[Z]\n"
+    )
+}
+
+test "GLib: set-int" {
+    const found = run(
+        0,
+        "5b415d0a",
+        "setint\tA\ta\t-9223372036854775808\nsetbool\t" +
+        "A\tb\t1\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\ndump [A]\\na=-92233720368547" +
+        "75808\\nb=true\\n\n"
+    )
+}
+
+test "GLib: gc-discriminate" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a5b425d0a783d310a",
+        "setcomment\tB\t-\tbc\ndump\ncomment\tB\t-\ndelgr" +
+        "oup\tA\ndump\ncomment\tB\t-\ncomment\t-\t-",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\nk=1\\n#bc\\n[B]\\nx=1\\n" +
+        "\ncomment bc\nok\ndump [B]\\nx=1\\n\ncomment n" +
+        "one\ncomment none\n"
+    )
+}
+
+test "GLib: gc-then-key" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a5b425d0a783d310a",
+        "setcomment\tB\t-\tbc\nset\tA\tn\t2\ndump\ncomment" +
+        "\tB\t-",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\ndump [A]\\nk=1\\nn=2\\n#bc\\n[B" +
+        "]\\nx=1\\n\ncomment bc\n"
+    )
+}
+
+test "GLib: gc-with-trailing" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a23740a5b425d0a783d310a",
+        "setcomment\tB\t-\tbc\ncomment\tB\t-\ndump\nset\tA" +
+        "\tn\t2\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ncomment bc\ndump [A]\\nk=1\\n#bc\\" +
+        "n[B]\\nx=1\\n\nok\ndump [A]\\nk=1\\nn=2\\n#bc\\n" +
+        "[B]\\nx=1\\n\n"
+    )
+}
+
+test "GLib: gc-new-group" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a",
+        "set\tB\tx\t1\nsetcomment\tB\t-\tbc\ndump\nset\tC\ty" +
+        "\t1\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\ndump [A]\\nk=1\\n#bc\\n[B]\\nx=" +
+        "1\\n\nok\ndump [A]\\nk=1\\n#bc\\n[B]\\nx=1\\n\\n[" +
+        "C]\\ny=1\\n\n"
+    )
+}
+
+test "GLib: gc-last-group-trailing" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a23740a",
+        "comment\tA\t-\nset\tB\tx\t1\ncomment\tB\t-\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ncomment none\nok\ncomment t\ndump [A" +
+        "]\\nk=1\\n#t\\n[B]\\nx=1\\n\n"
+    )
+}
+
+test "GLib: kc-new-key" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a23740a",
+        "set\tA\tn\t2\nsetcomment\tA\tn\tnc\ndump\ncomment" +
+        "\tA\tn",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\ndump [A]\\nk=1\\n#nc\\nn=2\\n#t" +
+        "\\n\ncomment nc\n"
+    )
+}
+
+test "GLib: top-then-group" {
+    const found = run(
+        1,
+        "",
+        "setcomment\t-\t-\ttop\ndump\nset\tA\tk\t1\ndump\nc" +
+        "omment\tA\t-",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump #top\\n\nok\ndump #top\\n[A]\\" +
+        "nk=1\\n\ncomment top\n"
+    )
+}
+
+test "GLib: top-remove-start" {
+    const found = run(
+        1,
+        "23740a5b415d0a6b3d310a",
+        "delcomment\t-\t-\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\ndump [A]\\nk=1\\n\n"
+    )
+}
+
+test "GLib: locfor-c" {
+    const found = run(
+        0,
+        "5b415d0a4e5b66725d3d630a4d3d780a",
+        "locfor\tA\tN\nlocfor\tA\tM\nlocfor\tA\tM\tC\nlocfo" +
+        "r\tA\tN\tfr\nloc\tA\tN\nloc\tA\tM\tC\nloclist\tA\tN",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlocfor C\nlocfor C\nlocfor C\nlocfor" +
+        " none\nerror: 3 Key file does not have ke" +
+        "y “N” in group “A”\nloc x\nerror: 3 Key fi" +
+        "le does not have key “N” in group “A”\n"
+    )
+}
+
+test "GLib: locfor-c2" {
+    const found = run(
+        2,
+        "5b415d0a4e5b66725d3d630a4d3d780a4d5b435d" +
+        "3d790a",
+        "locfor\tA\tM\nloc\tA\tM\nlocfor\tA\tM\tC\nlocfor\tA" +
+        "\tQ",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlocfor C\nloc x\nlocfor C\nlocfor C\n"
+    )
+}
+
+test "GLib: trail-key-ws" {
+    const found = run(
+        0,
+        "5b415d0a6b20093d760a",
+        "keys\tA\nraw\tA\tk",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [k]\nraw v\n"
+    )
+}
+
+test "GLib: eq-in-group" {
+    const found = run(
+        0,
+        "5b413d425d0a6b3d760a",
+        "groups\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlist 1 [A=B]\ndump [A=B]\\nk=v\\n\n"
+    )
+}
+
+test "GLib: loc-bad-value" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b66725d3d5c710a",
+        "loc\tA\tN\tfr\nlocfor\tA\tN\tfr\nloclist\tA\tN\tfr",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nloc x\nlocfor none\nlist 1 [x]\n"
+    )
+}
+
+test "GLib: remove-translated" {
+    const found = run(
+        2,
+        "5b415d0a4e3d780a4e5b66725d3d790a",
+        "delkey\tA\tN\nkeys\tA\nloc\tA\tN\tfr",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nlist 1 [N[fr]]\nloc y\n"
+    )
+}
+
+test "GLib: reenter-sep" {
+    const found = run(
+        0,
+        "5b415d0a6b3d310a5b425d0a783d310a5b415d0a" +
+        "6d3d320a5b435d0a793d310a",
+        "dump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk=1\\n\\nm=2\\n[B]\\nx=1\\n\\" +
+        "n[C]\\ny=1\\n\n"
+    )
+}
+
+test "GLib: reenter-keep" {
+    const found = run(
+        1,
+        "5b415d0a6b3d310a5b425d0a783d310a5b415d0a" +
+        "23630a6d3d320a5b435d0a793d310a",
+        "dump\ncomment\tA\tm",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\ndump [A]\\nk=1\\n#c\\nm=2\\n[B]\\nx=1\\" +
+        "n[C]\\ny=1\\n\ncomment c\n"
+    )
+}
+
+test "GLib: escape-leading" {
+    const found = run(
+        0,
+        "5b415d0a",
+        "setstr\tA\ta\t \\n x\nsetstr\tA\tb\t\\\\ y\nsetlist" +
+        "\tA\tc\t; y|\\\\ z\nsetstr\tA\td\t\\t\\r \\tq\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\nok\nok\ndump [A]\\na=\\\\s\\\\n\\\\s" +
+        "x\\nb=\\\\\\\\ y\\nc=\\\\;\\\\sy;\\\\\\\\ z;\\nd=\\\\t\\\\r" +
+        "\\\\s\\\\tq\\n\n"
+    )
+}
+
+test "GLib: remove-start-reenter" {
+    const found = run(
+        0,
+        "5b415d0a6b3d310a5b425d0a",
+        "delgroup\tA\nset\tA\tk\t2\ndump\nstart",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nok\nok\ndump [B]\\n\\n[A]\\nk=2\\n\nstar" +
+        "t B\n"
+    )
+}
+
+test "GLib LANG=C: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [C] [C]\nlist 1 [N]\nloc x\nlo" +
+        "cfor C\ndump [A]\\nN=x\\n\n"
+    )
+}
+
+test "GLib LANG=de_DE.UTF-8: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LANG=de_DE.UTF-8")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [de_DE.UTF-8] [de_DE] [de.U" +
+        "TF-8] [de] [C]\nlist 4 [N] [N[de]] [N[DE]" +
+        "] [N[de_DE]]\nloc f\nlocfor de_DE\ndump [A]" +
+        "\\nN=x\\nN[de]=a\\nN[DE]=e\\nN[de_DE]=f\\n\n"
+    )
+}
+
+test "GLib LANGUAGE=de_AT:fr LANG=it_IT.UTF-8: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LANGUAGE=de_AT:fr LANG=it_IT.UTF-8")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [de_AT] [de] [fr] [C]\nlist " +
+        "5 [N] [N[de]] [N[de_AT]] [N[fr]] [N[DE]]" +
+        "\nloc b\nlocfor de_AT\ndump [A]\\nN=x\\nN[de]" +
+        "=a\\nN[de_AT]=b\\nN[fr]=c\\nN[DE]=e\\n\n"
+    )
+}
+
+test "GLib LC_ALL=de_DE LANG=fr_FR: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LC_ALL=de_DE LANG=fr_FR")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [de_DE] [de] [C]\nlist 4 [N]" +
+        " [N[de]] [N[DE]] [N[de_DE]]\nloc f\nlocfor" +
+        " de_DE\ndump [A]\\nN=x\\nN[de]=a\\nN[DE]=e\\n" +
+        "N[de_DE]=f\\n\n"
+    )
+}
+
+test "GLib LC_MESSAGES=de LANG=fr: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LC_MESSAGES=de LANG=fr")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [de] [C]\nlist 3 [N] [N[de]]" +
+        " [N[DE]]\nloc a\nlocfor de\ndump [A]\\nN=x\\n" +
+        "N[de]=a\\nN[DE]=e\\n\n"
+    )
+}
+
+test "GLib LANGUAGE=german LANG=fr: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LANGUAGE=german LANG=fr")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [german] [C]\nlist 1 [N]\nloc" +
+        " x\nlocfor C\ndump [A]\\nN=x\\n\n"
+    )
+}
+
+test "GLib LANGUAGE= LANG=fr: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LANGUAGE= LANG=fr")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [fr] [C]\nlist 2 [N] [N[fr]]" +
+        "\nloc c\nlocfor fr\ndump [A]\\nN=x\\nN[fr]=c\\" +
+        "n\n"
+    )
+}
+
+test "GLib LANGUAGE=de_AT:de LANG=C: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LANGUAGE=de_AT:de LANG=C")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [de_AT] [de] [de] [C]\nlist " +
+        "4 [N] [N[de]] [N[de_AT]] [N[DE]]\nloc b\nl" +
+        "ocfor de_AT\ndump [A]\\nN=x\\nN[de]=a\\nN[de" +
+        "_AT]=b\\nN[DE]=e\\n\n"
+    )
+}
+
+test "GLib LANGUAGE=de::fr: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LANGUAGE=de::fr")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [de] [] [fr] [C]\nlist 4 [N]" +
+        " [N[de]] [N[fr]] [N[DE]]\nloc a\nlocfor de" +
+        "\ndump [A]\\nN=x\\nN[de]=a\\nN[fr]=c\\nN[DE]=" +
+        "e\\n\n"
+    )
+}
+
+test "GLib LC_ALL= LANG=fr: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LC_ALL= LANG=fr")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [fr] [C]\nlist 2 [N] [N[fr]]" +
+        "\nloc c\nlocfor fr\ndump [A]\\nN=x\\nN[fr]=c\\" +
+        "n\n"
+    )
+}
+
+test "GLib LANGUAGE=: LANG=it: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LANGUAGE=: LANG=it")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [] [] [C]\nlist 1 [N]\nloc x\n" +
+        "locfor C\ndump [A]\\nN=x\\n\n"
+    )
+}
+
+test "GLib LANG=de_DE.UTF-8@euro: lang-filter" {
+    const found = run(
+        0,
+        "5b415d0a4e3d780a4e5b64655d3d610a4e5b6465" +
+        "5f41545d3d620a4e5b66725d3d630a4e5b69745d" +
+        "3d640a4e5b44455d3d650a4e5b64655f44455d3d" +
+        "660a",
+        "langs\nkeys\tA\nloc\tA\tN\nlocfor\tA\tN\ndump",
+        settingOf("LANG=de_DE.UTF-8@euro")
+    )
+    expect(
+        found ==
+        "loaded\nlangs [de_DE.UTF-8@euro] [de_DE@e" +
+        "uro] [de.UTF-8@euro] [de@euro] [de_DE.UT" +
+        "F-8] [de_DE] [de.UTF-8] [de] [C]\nlist 4 " +
+        "[N] [N[de]] [N[DE]] [N[de_DE]]\nloc f\nloc" +
+        "for de_DE\ndump [A]\\nN=x\\nN[de]=a\\nN[DE]=" +
+        "e\\nN[de_DE]=f\\n\n"
+    )
+}

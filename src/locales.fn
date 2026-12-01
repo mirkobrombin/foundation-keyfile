@@ -1,0 +1,228 @@
+package keyfile
+
+import std.env
+import std.fs
+import std.text
+import texts
+
+fn variable(name String) String {
+    match env.Get(name) {
+        Ok(found): match found {
+            Some(value): value
+            None: ""
+        }
+        Err(_): ""
+    }
+}
+
+fn settingNames() texts.List {
+    texts.Split("LANGUAGE:LC_ALL:LC_MESSAGES:LANG", 58)
+}
+
+fn chosenSetting(values texts.List) String {
+    var index = 0
+    while index < values.Len() {
+        if !values.Is(index, "") return values.At(index)
+        index += 1
+    }
+    "C"
+}
+
+fn messagesLocale() String {
+    const names = settingNames()
+    var values = texts.NewList()
+    var index = 0
+    while index < names.Len() {
+        values.Append(variable(names.At(index)))
+        index += 1
+    }
+    chosenSetting(values)
+}
+
+fn aliasPair(line String) Option<texts.List> {
+    const trimmed = trimEnd(trimStart(line))
+    const size = text.ByteLen(trimmed)
+    if size == 0 || texts.ByteAt(trimmed, 0) == 35 return .None
+    var at u64 = 0
+    while at < size {
+        const code = texts.ByteAt(trimmed, at)
+        if code == 9 || code == 32 || code == 58 break
+        at += 1
+    }
+    var start = at + 1
+    while start < size && (texts.ByteAt(trimmed, start) == 9 ||
+        texts.ByteAt(trimmed, start) == 32) {
+        start += 1
+    }
+    if start >= size return .None
+    var end = start
+    while end < size && texts.ByteAt(trimmed, end) != 9 &&
+        texts.ByteAt(trimmed, end) != 32 {
+        end += 1
+    }
+    var pair = texts.NewList()
+    pair.Append(texts.Slice(trimmed, 0, at))
+    pair.Append(texts.Slice(trimmed, start, end))
+    .Some(pair)
+}
+
+// The aliases of `locale.alias`, the first one given for a name winning.
+struct aliases {
+    names texts.List
+    targets texts.List
+
+    fn target(self, name String) Option<String> {
+        const found = self.names.Find(name)
+        if found < 0 return .None
+        .Some(self.targets.At(found))
+    }
+
+    fn resolve(self, name String) String {
+        var current = text.Copy(name)
+        var steps = 0
+        while true {
+            const next = self.target(current)
+            match next {
+                Some(found): {
+                    if found == current return current
+                    current = found
+                }
+                None: {
+                    return current
+                }
+            }
+            if steps == 30 return current
+            steps += 1
+        }
+        current
+    }
+}
+
+fn aliasesFrom(source String) aliases {
+    var names = texts.NewList()
+    var targets = texts.NewList()
+    const lines = texts.Split(source, 10)
+    var index = 0
+    while index < lines.Len() {
+        match aliasPair(lines.At(index)) {
+            Some(pair): {
+                if !names.Contains(pair.At(0)) {
+                    names.Append(pair.At(0))
+                    targets.Append(pair.At(1))
+                }
+            }
+            None: {}
+        }
+        index += 1
+    }
+    aliases { names = names targets = targets }
+}
+
+fn systemAliases() aliases {
+    const path = "/usr/share/locale/locale.alias"
+    match fs.ReadTextSync(path, 16777216) {
+        Ok(source): aliasesFrom(source)
+        Err(_): aliasesFrom("")
+    }
+}
+
+// The parts of a locale name such as `de_DE.UTF-8@euro`.
+struct exploded {
+    language String
+    territory String
+    codeset String
+    modifier String
+    mask u64
+}
+
+fn offsetOr(index i64, fallback u64) u64 {
+    if index < 0 return fallback
+    match u64.From(index) {
+        Ok(offset): offset
+        Err(_): fallback
+    }
+}
+
+fn explode(locale String) exploded {
+    const size = text.ByteLen(locale)
+    const underscore = byteIndex(locale, 95, 0)
+    const from = offsetOr(underscore, 0)
+    const dot = byteIndex(locale, 46, from)
+    const at = byteIndex(locale, 64, offsetOr(dot, from))
+    const modifierStart = offsetOr(at, size)
+    const codesetStart = offsetOr(dot, modifierStart)
+    const territoryStart = offsetOr(underscore, codesetStart)
+    var mask u64 = 0
+    if at >= 0 {
+        mask = mask | 4
+    }
+    if dot >= 0 {
+        mask = mask | 1
+    }
+    if underscore >= 0 {
+        mask = mask | 2
+    }
+    exploded {
+        language = texts.Slice(locale, 0, territoryStart)
+        territory = texts.Slice(locale, territoryStart, codesetStart)
+        codeset = texts.Slice(locale, codesetStart, modifierStart)
+        modifier = texts.Slice(locale, modifierStart, size)
+        mask = mask
+    }
+}
+
+fn variantOf(parts exploded, chosen u64) String {
+    var out = text.Copy(parts.language)
+    if (chosen & 2) != 0 {
+        out += parts.territory
+    }
+    if (chosen & 1) != 0 {
+        out += parts.codeset
+    }
+    if (chosen & 4) != 0 {
+        out += parts.modifier
+    }
+    out
+}
+
+fn addVariants(&list texts.List, locale String) void {
+    const parts = explode(locale)
+    var step u64 = 0
+    while step <= parts.mask {
+        const chosen = parts.mask - step
+        if (chosen & ~parts.mask) == 0 {
+            list.Append(variantOf(parts, chosen))
+        }
+        step += 1
+    }
+}
+
+// Lists the locale names to try for a locale, most specific first, as
+// GLib's `g_get_locale_variants` does: `de_DE.UTF-8@euro` gives
+// `de_DE.UTF-8@euro`, `de_DE@euro`, `de.UTF-8@euro`, `de@euro`,
+// `de_DE.UTF-8`, `de_DE`, `de.UTF-8` and `de`.
+fn LocaleVariants(locale String) texts.List {
+    var out = texts.NewList()
+    addVariants(&out, locale)
+    out
+}
+
+fn languagesOf(setting String, known aliases) texts.List {
+    var out = texts.NewList()
+    const parts = texts.Split(setting, 58)
+    var index = 0
+    while index < parts.Len() {
+        addVariants(&out, known.resolve(parts.At(index)))
+        index += 1
+    }
+    out.Append("C")
+    out
+}
+
+// Lists the languages the user reads messages in, most wanted first, as
+// GLib's `g_get_language_names` does: the first of `LANGUAGE`, `LC_ALL`,
+// `LC_MESSAGES` and `LANG` that is set, its aliases resolved through
+// `locale.alias`, each with its variants, and `C` last.
+fn LanguageNames() texts.List {
+    languagesOf(messagesLocale(), systemAliases())
+}

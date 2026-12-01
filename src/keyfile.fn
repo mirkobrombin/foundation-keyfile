@@ -1,0 +1,839 @@
+package keyfile
+
+import std.bytes
+import std.fs
+import std.text
+import texts
+
+// Says what kind of failure a key file operation met, as the codes of
+// GLib's `GKeyFileError` do.
+enum Failure {
+    // A value is not UTF-8.
+    UnknownEncoding
+    // A line is malformed, or a group or key name is invalid.
+    Parse
+    // The file could not be read.
+    NotFound
+    // A group lacks the key asked for.
+    KeyNotFound
+    // The file lacks the group asked for.
+    GroupNotFound
+    // A value cannot be read as the type asked for, or a name given to
+    // set is invalid.
+    InvalidValue
+}
+
+// A failure and the message GLib gives for it.
+struct Problem {
+    // Holds the kind of failure.
+    Kind Failure
+    // Holds the message, worded as GLib words it.
+    Message String
+}
+
+fn fault(kind Failure, message String) Problem {
+    Problem { Kind = kind Message = text.Copy(message) }
+}
+
+fn quoted(value String) String {
+    "“" + value + "”"
+}
+
+fn noGroup(group String) Problem {
+    fault(.GroupNotFound, "Key file does not have group " + quoted(group))
+}
+
+fn noKey(group String, key String) Problem {
+    fault(
+        .KeyNotFound,
+        "Key file does not have key " + quoted(key) + " in group " +
+        quoted(group)
+    )
+}
+
+// Chooses what a key file keeps when it is read.
+struct Flags {
+    // Keeps comments and blank lines, so that writing the file back
+    // leaves them in place.
+    KeepComments bool
+    // Keeps the translations of every locale, not only those of the
+    // languages the user reads.
+    KeepTranslations bool
+}
+
+// Keeps neither comments nor the translations the user does not read,
+// as `G_KEY_FILE_NONE`.
+fn NoFlags() Flags {
+    Flags { KeepComments = false KeepTranslations = false }
+}
+
+// A key file: groups of keys with values, the format of desktop entries
+// and of GSettings' keyfile backend, read and written as GLib's
+// `GKeyFile` does.
+//
+// The file is held as its entries in order: group headers, key and value
+// pairs, and the comment or blank lines that sit between them. A key that
+// appears twice in a group keeps both lines; the later one is the one read
+// and changed.
+struct KeyFile {
+    kinds texts.List
+    names texts.List
+    values texts.List
+    damage texts.List
+    keepComments bool
+    keepTranslations bool
+    languages texts.List
+
+    fn count(self) i32 {
+        self.kinds.Len()
+    }
+
+    fn isHeader(self, index i32) bool {
+        self.kinds.Is(index, "g")
+    }
+
+    fn isComment(self, index i32) bool {
+        self.kinds.Is(index, "c")
+    }
+
+    fn isPair(self, index i32) bool {
+        self.kinds.Is(index, "k") || self.kinds.Is(index, "o")
+    }
+
+    fn insert(
+        &self,
+        at i32,
+        kind String,
+        name String,
+        value String,
+        damaged bool
+    ) void {
+        var mark = ""
+        if damaged {
+            mark = "1"
+        }
+        if at >= self.count() {
+            self.kinds.Append(text.Copy(kind))
+            self.names.Append(text.Copy(name))
+            self.values.Append(text.Copy(value))
+            self.damage.Append($mark)
+            return
+        }
+        self.kinds = self.kinds.WithAt(at, text.Copy(kind))
+        self.names = self.names.WithAt(at, text.Copy(name))
+        self.values = self.values.WithAt(at, text.Copy(value))
+        self.damage = self.damage.WithAt(at, $mark)
+    }
+
+    fn remove(&self, at i32) void {
+        self.kinds = self.kinds.WithoutAt(at)
+        self.names = self.names.WithoutAt(at)
+        self.values = self.values.WithoutAt(at)
+        self.damage = self.damage.WithoutAt(at)
+    }
+
+    fn removeRange(&self, start i32, end i32) void {
+        var left = end - start
+        while left > 0 {
+            self.remove(start)
+            left -= 1
+        }
+    }
+
+    fn header(self, group String) i32 {
+        var index = 0
+        while index < self.count() {
+            if self.isHeader(index) && self.names.Is(index, group) {
+                return index
+            }
+            index += 1
+        }
+        - 1
+    }
+
+    fn firstHeader(self) i32 {
+        var index = 0
+        while index < self.count() {
+            if self.isHeader(index) return index
+            index += 1
+        }
+        - 1
+    }
+
+    fn lastHeader(self) i32 {
+        var index = self.count() - 1
+        while index >= 0 {
+            if self.isHeader(index) return index
+            index -= 1
+        }
+        - 1
+    }
+
+    fn groupEnd(self, header i32) i32 {
+        var index = header + 1
+        while index < self.count() {
+            if self.isHeader(index) return index
+            index += 1
+        }
+        self.count()
+    }
+
+    fn groupStart(self, header i32) i32 {
+        var index = header - 1
+        while index >= 0 {
+            if self.isHeader(index) return index + 1
+            index -= 1
+        }
+        0
+    }
+
+    fn topEnd(self) i32 {
+        const first = self.firstHeader()
+        if first < 0 return self.count()
+        first
+    }
+
+    fn live(self, header i32, key String) i32 {
+        const end = self.groupEnd(header)
+        var index = header + 1
+        while index < end {
+            if self.kinds.Is(index, "k") && self.names.Is(index, key) {
+                return index
+            }
+            index += 1
+        }
+        - 1
+    }
+
+    fn located(self, group String, key String) Result<i32, Problem> {
+        const header = self.header(group)
+        if header < 0 return .Err(noGroup(group))
+        const found = self.live(header, key)
+        if found < 0 return .Err(noKey(group, key))
+        .Ok(found)
+    }
+
+    fn separate(&self) void {
+        const last = self.lastHeader()
+        if last < 0 return
+        const end = self.count()
+        if end == last + 1 || self.isPair(end - 1) {
+            self.insert(end, "c", "", "", false)
+        }
+    }
+
+    fn openGroup(&self, group String) i32 {
+        const found = self.header(group)
+        if found >= 0 return found
+        self.separate()
+        self.insert(self.count(), "g", group, "", false)
+        self.count() - 1
+    }
+
+    fn addPair(
+        &self,
+        header i32,
+        key String,
+        value String,
+        damaged bool
+    ) void {
+        const previous = self.live(header, key)
+        if previous >= 0 {
+            self.kinds.Set(previous, "o")
+        }
+        self.insert(self.groupEnd(header), "k", key, value, damaged)
+    }
+
+    fn lastPair(self, header i32) i32 {
+        var index = self.groupEnd(header) - 1
+        while index > header {
+            if self.isPair(index) return index
+            index -= 1
+        }
+        header
+    }
+
+    // Lists the names of the groups in the order of the file.
+    fn Groups(self) texts.List {
+        var found = texts.NewList()
+        var index = 0
+        while index < self.count() {
+            if self.isHeader(index) {
+                found.Append(self.names.At(index))
+            }
+            index += 1
+        }
+        found
+    }
+
+    // Returns the first group of the file, or nothing when it has none.
+    fn Start(self) Option<String> {
+        const first = self.firstHeader()
+        if first < 0 return .None
+        .Some(self.names.At(first))
+    }
+
+    // Reports whether the file has a group.
+    fn HasGroup(self, group String) bool {
+        self.header(group) >= 0
+    }
+
+    // Reports whether a group has a key.
+    fn HasKey(self, group String, key String) bool {
+        const header = self.header(group)
+        if header < 0 return false
+        self.live(header, key) >= 0
+    }
+
+    // Lists the keys of a group in the order of the file, translations
+    // and repeated keys included.
+    fn Keys(self, group String) Result<texts.List, Problem> {
+        const header = self.header(group)
+        if header < 0 return .Err(noGroup(group))
+        var found = texts.NewList()
+        const end = self.groupEnd(header)
+        var index = header + 1
+        while index < end {
+            if self.isPair(index) {
+                found.Append(self.names.At(index))
+            }
+            index += 1
+        }
+        .Ok(found)
+    }
+
+    // Returns the value of a key as it is written, escapes and all.
+    fn Value(self, group String, key String) Result<String, Problem> {
+        const index = self.located(group, key) else problem {
+            return .Err(problem)
+        }
+        .Ok(self.values.At(index))
+    }
+
+    // Writes the file out.
+    fn Text(self) String {
+        var out = ""
+        var index = 0
+        while index < self.count() {
+            out += self.line(index)
+            index += 1
+        }
+        out
+    }
+
+    fn line(self, index i32) String {
+        if self.isHeader(index) return "[" + self.names.At(index) + "]\n"
+        if self.isComment(index) return self.values.At(index) + "\n"
+        self.names.At(index) + "=" + self.values.At(index) + "\n"
+    }
+
+    // Sets the value of a key as it is to be written, creating the group
+    // and the key when they are missing. A new key goes after the last
+    // key of its group, before the comments that end it.
+    fn Set(
+        &self,
+        group String,
+        key String,
+        value String
+    ) Result<void, Problem> {
+        if !isGroupName(group) {
+            return .Err(fault(.InvalidValue, "Invalid group name: " + group))
+        }
+        if !isKeyName(key) {
+            return .Err(fault(.InvalidValue, "Invalid key name: " + key))
+        }
+        const header = self.openGroup(group)
+        const found = self.live(header, key)
+        if found >= 0 {
+            self.values.Set(found, text.Copy(value))
+            self.damage.Set(found, "")
+            return .Ok
+        }
+        self.insert(self.lastPair(header) + 1, "k", key, value, false)
+        .Ok
+    }
+
+    // Removes a key. A line an earlier repeat of the key left stays in the
+    // file but is no longer read, as with GLib.
+    fn RemoveKey(&self, group String, key String) Result<void, Problem> {
+        const index = self.located(group, key) else problem {
+            return .Err(problem)
+        }
+        self.remove(index)
+        .Ok
+    }
+
+    // Removes a group with all of its lines.
+    fn RemoveGroup(&self, group String) Result<void, Problem> {
+        const header = self.header(group)
+        if header < 0 return .Err(noGroup(group))
+        self.removeRange(header, self.groupEnd(header))
+        .Ok
+    }
+
+    fn readable(self, group String, key String) Result<String, Problem> {
+        const index = self.located(group, key) else problem {
+            return .Err(problem)
+        }
+        const value = self.values.At(index)
+        if self.damage.Is(index, "1") return .Err(notText(key, value))
+        .Ok(value)
+    }
+
+    // Returns the value of a key as a string, its escapes undone.
+    fn String(self, group String, key String) Result<String, Problem> {
+        const value = self.readable(group, key) else problem {
+            return .Err(problem)
+        }
+        var pieces = texts.NewList()
+        match unescape(value, false, &pieces) {
+            Some(whole): .Ok(whole)
+            None: .Err(uninterpretable(key))
+        }
+    }
+
+    // Returns the value of a key as a list of strings, split at the
+    // semicolons that are not escaped.
+    fn StringList(
+        self,
+        group String,
+        key String
+    ) Result<texts.List, Problem> {
+        const value = self.readable(group, key) else problem {
+            return .Err(problem)
+        }
+        var pieces = texts.NewList()
+        match unescape(value, true, &pieces) {
+            Some(_): .Ok(pieces)
+            None: .Err(uninterpretable(key))
+        }
+    }
+
+    // Returns the value of a key as a boolean: `true` or `1`, `false` or
+    // `0`, trailing white space allowed.
+    fn Boolean(self, group String, key String) Result<bool, Problem> {
+        const value = self.Value(group, key) else problem {
+            return .Err(problem)
+        }
+        match booleanOf(value) {
+            Some(answer): .Ok(answer)
+            None: .Err(uninterpretable(key))
+        }
+    }
+
+    // Returns the value of a key as a 32-bit integer.
+    fn Integer(self, group String, key String) Result<i32, Problem> {
+        const value = self.Value(group, key) else problem {
+            return .Err(problem)
+        }
+        match integerOf(value) {
+            Some(number): .Ok(number)
+            None: .Err(uninterpretableIn(group, key))
+        }
+    }
+
+    // Returns the value of a key as a 64-bit integer. A value too large
+    // for one gives the largest it holds, as with GLib.
+    fn Int64(self, group String, key String) Result<i64, Problem> {
+        const value = self.Value(group, key) else problem {
+            return .Err(problem)
+        }
+        match int64Of(value) {
+            Some(number): .Ok(number)
+            None: .Err(expected(group, key, value, "int64"))
+        }
+    }
+
+    // Returns the value of a key as an unsigned 64-bit integer. A negative
+    // value wraps around, as with GLib.
+    fn Uint64(self, group String, key String) Result<u64, Problem> {
+        const value = self.Value(group, key) else problem {
+            return .Err(problem)
+        }
+        match uint64Of(value) {
+            Some(number): .Ok(number)
+            None: .Err(expected(group, key, value, "uint64"))
+        }
+    }
+
+    // Returns the value of a key as a floating point number.
+    fn Double(self, group String, key String) Result<f64, Problem> {
+        const value = self.Value(group, key) else problem {
+            return .Err(problem)
+        }
+        match doubleOf(value) {
+            Some(number): .Ok(number)
+            None: .Err(uninterpretableIn(group, key))
+        }
+    }
+
+    // Sets a key to a string, escaping what the format needs escaped.
+    fn SetString(
+        &self,
+        group String,
+        key String,
+        value String
+    ) Result<void, Problem> {
+        self.Set(group, key, escape(value, false))
+    }
+
+    // Sets a key to a list of strings, each followed by a semicolon.
+    fn SetStringList(
+        &self,
+        group String,
+        key String,
+        items texts.List
+    ) Result<void, Problem> {
+        self.Set(group, key, joined(items))
+    }
+
+    // Sets the translation of a key for a locale.
+    fn SetLocaleString(
+        &self,
+        group String,
+        key String,
+        locale String,
+        value String
+    ) Result<void, Problem> {
+        self.SetString(group, key + "[" + locale + "]", value)
+    }
+
+    // Sets a key to `true` or `false`.
+    fn SetBoolean(
+        &self,
+        group String,
+        key String,
+        value bool
+    ) Result<void, Problem> {
+        var written = "false"
+        if value {
+            written = "true"
+        }
+        self.Set(group, key, written)
+    }
+
+    // Sets a key to an integer.
+    fn SetInt64(
+        &self,
+        group String,
+        key String,
+        value i64
+    ) Result<void, Problem> {
+        self.Set(group, key, formatSigned(value))
+    }
+
+    // Sets a key to an unsigned integer.
+    fn SetUint64(
+        &self,
+        group String,
+        key String,
+        value u64
+    ) Result<void, Problem> {
+        self.Set(group, key, formatUnsigned(value))
+    }
+
+    fn localeWith(
+        self,
+        group String,
+        key String,
+        languages texts.List
+    ) Result<String, Problem> {
+        var index = 0
+        while index < languages.Len() {
+            const language = languages.At(index)
+            if language == "C" break
+            match self.String(group, key + "[" + language + "]") {
+                Ok(found): {
+                    return .Ok(found)
+                }
+                Err(_): {}
+            }
+            index += 1
+        }
+        self.String(group, key)
+    }
+
+    fn localeListWith(
+        self,
+        group String,
+        key String,
+        languages texts.List
+    ) Result<texts.List, Problem> {
+        var index = 0
+        while index < languages.Len() {
+            const language = languages.At(index)
+            if language == "C" break
+            match self.StringList(group, key + "[" + language + "]") {
+                Ok(found): {
+                    return .Ok(found)
+                }
+                Err(_): {}
+            }
+            index += 1
+        }
+        self.StringList(group, key)
+    }
+
+    fn localeOfWith(
+        self,
+        group String,
+        key String,
+        languages texts.List
+    ) Option<String> {
+        var index = 0
+        while index < languages.Len() {
+            const language = languages.At(index)
+            if language == "C" return .Some(language)
+            match self.String(group, key + "[" + language + "]") {
+                Ok(_): {
+                    return .Some(language)
+                }
+                Err(_): {}
+            }
+            index += 1
+        }
+        .None
+    }
+
+    // Returns the translation of a key for the languages the user reads,
+    // or the key itself when none is translated.
+    fn LocaleString(self, group String, key String) Result<String, Problem> {
+        self.localeWith(group, key, LanguageNames())
+    }
+
+    // Returns the translation of a key for a locale and its variants, or
+    // the key itself when none is translated.
+    fn LocaleStringFor(
+        self,
+        group String,
+        key String,
+        locale String
+    ) Result<String, Problem> {
+        self.localeWith(group, key, LocaleVariants(locale))
+    }
+
+    // Returns the translated list of a key for the languages the user
+    // reads, or the list of the key itself.
+    fn LocaleStringList(
+        self,
+        group String,
+        key String
+    ) Result<texts.List, Problem> {
+        self.localeListWith(group, key, LanguageNames())
+    }
+
+    // Returns the translated list of a key for a locale and its variants,
+    // or the list of the key itself.
+    fn LocaleStringListFor(
+        self,
+        group String,
+        key String,
+        locale String
+    ) Result<texts.List, Problem> {
+        self.localeListWith(group, key, LocaleVariants(locale))
+    }
+
+    // Returns the locale `LocaleString` takes its value from: a language
+    // of the user, `C` for the key itself, or nothing.
+    fn Locale(self, group String, key String) Option<String> {
+        self.localeOfWith(group, key, LanguageNames())
+    }
+
+    // Returns the locale `LocaleStringFor` takes its value from, or
+    // nothing when the key is not translated for it.
+    fn LocaleFor(
+        self,
+        group String,
+        key String,
+        locale String
+    ) Option<String> {
+        self.localeOfWith(group, key, LocaleVariants(locale))
+    }
+
+    // Returns the comment at the top of the file, before any group.
+    fn TopComment(self) Option<String> {
+        commentsOf(self, 0, self.topEnd())
+    }
+
+    // Returns the comment above a group: the comment and blank lines that
+    // end what comes before it.
+    fn GroupComment(
+        self,
+        group String
+    ) Result<Option<String>, Problem> {
+        const header = self.header(group)
+        if header < 0 return .Err(noGroup(group))
+        const start = trailingStart(self, self.groupStart(header), header)
+        .Ok(commentsOf(self, start, header))
+    }
+
+    // Returns the comment above a key.
+    fn KeyComment(
+        self,
+        group String,
+        key String
+    ) Result<Option<String>, Problem> {
+        const header = self.header(group)
+        if header < 0 return .Err(noGroup(group))
+        const index = self.live(header, key)
+        if index < 0 return .Err(noKey(group, key))
+        const start = trailingStart(self, header + 1, index)
+        .Ok(commentsOf(self, start, index))
+    }
+
+    // Replaces the comment at the top of the file. Each line is written
+    // after a `#`.
+    fn SetTopComment(&self, comment String) void {
+        const end = self.topEnd()
+        replaceComments(&self, 0, end, comment)
+    }
+
+    // Replaces the comment above a group.
+    fn SetGroupComment(
+        &self,
+        group String,
+        comment String
+    ) Result<void, Problem> {
+        const header = self.header(group)
+        if header < 0 return .Err(noGroup(group))
+        const start = trailingStart(self, self.groupStart(header), header)
+        replaceComments(&self, start, header, comment)
+        .Ok
+    }
+
+    // Replaces the comment above a key.
+    fn SetKeyComment(
+        &self,
+        group String,
+        key String,
+        comment String
+    ) Result<void, Problem> {
+        const header = self.header(group)
+        if header < 0 return .Err(noGroup(group))
+        const index = self.live(header, key)
+        if index < 0 return .Err(noKey(group, key))
+        const start = trailingStart(self, header + 1, index)
+        replaceComments(&self, start, index, comment)
+        .Ok
+    }
+
+    // Removes the comment at the top of the file.
+    fn RemoveTopComment(&self) void {
+        self.removeRange(0, self.topEnd())
+    }
+
+    // Removes the comment above a group.
+    fn RemoveGroupComment(&self, group String) Result<void, Problem> {
+        const header = self.header(group)
+        if header < 0 return .Err(noGroup(group))
+        const start = trailingStart(self, self.groupStart(header), header)
+        self.removeRange(start, header)
+        .Ok
+    }
+
+    // Removes the comment above a key.
+    fn RemoveKeyComment(
+        &self,
+        group String,
+        key String
+    ) Result<void, Problem> {
+        const header = self.header(group)
+        if header < 0 return .Err(noGroup(group))
+        const index = self.live(header, key)
+        if index < 0 return .Err(noKey(group, key))
+        self.removeRange(trailingStart(self, header + 1, index), index)
+        .Ok
+    }
+}
+
+fn emptyFile(flags Flags, $languages texts.List) KeyFile {
+    KeyFile {
+        kinds = texts.NewList()
+        names = texts.NewList()
+        values = texts.NewList()
+        damage = texts.NewList()
+        keepComments = flags.KeepComments
+        keepTranslations = flags.KeepTranslations
+        languages = languages
+    }
+}
+
+// Creates a key file with nothing in it.
+fn New() KeyFile {
+    emptyFile(NoFlags(), LanguageNames())
+}
+
+// Reads a key file from text.
+fn Parse(source String, flags Flags) Result<KeyFile, Problem> {
+    parseWith(source, flags, LanguageNames())
+}
+
+// Reads a key file from bytes. Bytes that are not UTF-8 are kept as the
+// replacement character U+FFFD, and a value that held some cannot be read
+// as a string, as with GLib.
+fn FromBytes(data bytes.Bytes, flags Flags) Result<KeyFile, Problem> {
+    bytesWith(data, flags, LanguageNames())
+}
+
+// Reads a key file from disk.
+fn Open(path String, flags Flags) Result<KeyFile, Problem> {
+    const data = fs.ReadBytesSync(path, 268435456) else {
+        return .Err(fault(.NotFound, "Could not read " + path))
+    }
+    FromBytes(data, flags)
+}
+
+// Reports whether a group name is valid: not empty, and free of brackets
+// and control characters.
+fn isGroupName(name String) bool {
+    const size = text.ByteLen(name)
+    if size == 0 return false
+    var index u64 = 0
+    while index < size {
+        const code = texts.ByteAt(name, index)
+        if code == 91 || code == 93 || code < 32 || code == 127 return false
+        index += 1
+    }
+    true
+}
+
+fn localeCode(code u64) bool {
+    code == 45 || code == 95 || code == 46 || code == 64
+}
+
+fn localeEnd(name String, start u64) u64 {
+    const size = text.ByteLen(name)
+    var at = start
+    while at < size {
+        if localeCode(texts.ByteAt(name, at)) {
+            at += 1
+            continue
+        }
+        const rune = texts.RuneAt(name, at)
+        if !rune.Valid || !texts.IsAlphanumeric(rune.Code) return at
+        at += rune.Width
+    }
+    at
+}
+
+// Reports whether a key name is valid: not empty, without a space at
+// either end, and with at most one locale in brackets at its end.
+fn isKeyName(name String) bool {
+    const size = text.ByteLen(name)
+    var at u64 = 0
+    while at < size {
+        const code = texts.ByteAt(name, at)
+        if code == 61 || code == 91 || code == 93 break
+        at += 1
+    }
+    if at == 0 return false
+    if texts.ByteAt(name, 0) == 32 || texts.ByteAt(name, at - 1) == 32 {
+        return false
+    }
+    if at < size && texts.ByteAt(name, at) == 91 {
+        at = localeEnd(name, at + 1)
+        if at >= size || texts.ByteAt(name, at) != 93 return false
+        at += 1
+    }
+    at == size
+}

@@ -1,0 +1,86 @@
+package keyfile
+
+fn aliasFile() String {
+    "# c\n  german\tde_DE.ISO-8859-1  \nfrench fr_FR.ISO-8859-1\n" +
+        "loop1 loop2\nloop2 loop1\nself self\ndeutsch german\n" +
+        "german de_XX\n\nnoval\ncolon: it_IT\ncolon2:es_ES\n" +
+        "   # spaced comment\n#x y\n"
+}
+
+fn aliased(setting String) String {
+    langs(languagesOf(setting, aliasesFrom(aliasFile())))
+}
+
+test "locale.alias resolves as GLib resolves it" {
+    const german = "langs [de_DE.ISO-8859-1] [de_DE] [de.ISO-8859-1] [de] [C]"
+    expect(aliased("german") == german)
+    expect(
+        aliased("french") ==
+        "langs [fr_FR.ISO-8859-1] [fr_FR] [fr.ISO-8859-1] [fr] [C]"
+    )
+    expect(aliased("loop1") == "langs [loop2] [C]")
+    expect(aliased("self") == "langs [self] [C]")
+    expect(aliased("deutsch") == german)
+    expect(aliased("noval") == "langs [noval] [C]")
+    expect(aliased("colon") == "langs [it_IT] [it] [C]")
+    expect(aliased("colon2") == "langs [es_ES] [es] [C]")
+    expect(aliased("#") == "langs [#] [C]")
+    expect(aliased("#x") == "langs [#x] [C]")
+    expect(
+        aliased("german:french:it") ==
+        "langs [de_DE.ISO-8859-1] [de_DE] [de.ISO-8859-1] [de] " +
+        "[fr_FR.ISO-8859-1] [fr_FR] [fr.ISO-8859-1] [fr] [it] [C]"
+    )
+}
+
+test "the public reader and writer round trip a file" {
+    const source = "# settings\n[org/example/app]\ntitle='Hello'\n"
+    var flags = NoFlags()
+    flags.KeepComments = true
+    const parsed = Parse(source, flags) else problem {
+        expect(false)
+        return
+    }
+    var file = parsed
+    match file.Set("org/example/app", "width", "640") {
+        Ok: {}
+        Err(_): expect(false)
+    }
+    expect(
+        file.Text() ==
+        "# settings\n[org/example/app]\ntitle='Hello'\nwidth=640\n"
+    )
+    match file.String("org/example/app", "title") {
+        Ok(value): expect(value == "'Hello'")
+        Err(_): expect(false)
+    }
+    expect(file.HasKey("org/example/app", "width"))
+    expect(!file.HasKey("org/example/app", "height"))
+}
+
+test "invalid names are refused when setting" {
+    var file = New()
+    match file.Set("A]", "k", "v") {
+        Ok: expect(false)
+        Err(problem): expect(problem.Message == "Invalid group name: A]")
+    }
+    match file.Set("A", " k", "v") {
+        Ok: expect(false)
+        Err(problem): expect(problem.Message == "Invalid key name:  k")
+    }
+    expect(file.Text() == "")
+}
+
+fn appName(path String) String {
+    const entry = Open(path, NoFlags()) else {
+        return ""
+    }
+    match entry.LocaleString("Desktop Entry", "Name") {
+        Ok(name): name
+        Err(_): ""
+    }
+}
+
+test "the README example reads nothing from a missing file" {
+    expect(appName("/nonexistent/app.desktop") == "")
+}

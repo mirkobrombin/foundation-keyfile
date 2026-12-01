@@ -1,0 +1,293 @@
+package keyfile
+
+import std.bytes
+import std.text
+import texts
+
+fn asciiSpace(code u64) bool {
+    code == 32 || (code >= 9 && code <= 13)
+}
+
+fn trimStart(value String) String {
+    const size = text.ByteLen(value)
+    var at u64 = 0
+    while at < size && asciiSpace(texts.ByteAt(value, at)) {
+        at += 1
+    }
+    texts.Slice(value, at, size)
+}
+
+fn trimEnd(value String) String {
+    var end = text.ByteLen(value)
+    while end > 0 && asciiSpace(texts.ByteAt(value, end - 1)) {
+        end -= 1
+    }
+    texts.Slice(value, 0, end)
+}
+
+fn byteIndex(value String, code u64, from u64) i64 {
+    const size = text.ByteLen(value)
+    var at = from
+    while at < size {
+        if texts.ByteAt(value, at) == code {
+            const found = i64.From(at) else {
+                return -1
+            }
+            return found
+        }
+        at += 1
+    }
+    - 1
+}
+
+fn groupLine(line String) Option<String> {
+    const size = text.ByteLen(line)
+    if size == 0 || texts.ByteAt(line, 0) != 91 return .None
+    const close = byteIndex(line, 93, 1)
+    if close < 0 return .None
+    const end = u64.From(close) else {
+        return .None
+    }
+    var at = end + 1
+    while at < size {
+        const code = texts.ByteAt(line, at)
+        if code != 32 && code != 9 return .None
+        at += 1
+    }
+    .Some(texts.Slice(line, 1, end))
+}
+
+fn equalFold(left String, right String) bool {
+    const size = text.ByteLen(left)
+    if size != text.ByteLen(right) return false
+    var at u64 = 0
+    while at < size {
+        if lowered(texts.ByteAt(left, at)) != lowered(texts.ByteAt(right, at)) {
+            return false
+        }
+        at += 1
+    }
+    true
+}
+
+fn lowered(code u64) u64 {
+    if code >= 65 && code <= 90 return code + 32
+    code
+}
+
+fn lastOpen(key String) i64 {
+    var at = text.ByteLen(key)
+    while at > 0 {
+        if texts.ByteAt(key, at - 1) == 91 {
+            return byteIndex(key, 91, at - 1)
+        }
+        at -= 1
+    }
+    - 1
+}
+
+fn interesting(key String, languages texts.List) bool {
+    const open = lastOpen(key)
+    if open < 0 return true
+    const size = text.ByteLen(key)
+    const start = offsetOr(open, size)
+    if size - start <= 2 return true
+    const locale = texts.Slice(key, start + 1, size - 1)
+    var index = 0
+    while index < languages.Len() {
+        if equalFold(languages.At(index), locale) return true
+        index += 1
+    }
+    false
+}
+
+fn notPair(line String) Problem {
+    fault(
+        .Parse,
+        "Key file contains line " + quoted(line) +
+        " which is not a key-value pair, group, or comment"
+    )
+}
+
+fn endOfGroup(file KeyFile, current i32) i32 {
+    if current < 0 return file.topEnd()
+    file.groupEnd(current)
+}
+
+fn readGroup(&file KeyFile, name String) Result<i32, Problem> {
+    if !isGroupName(name) {
+        return .Err(fault(.Parse, "Invalid group name: " + name))
+    }
+    const found = file.header(name)
+    if found >= 0 return .Ok(found)
+    if !file.keepComments {
+        file.separate()
+    }
+    file.insert(file.count(), "g", name, "", false)
+    .Ok(file.count() - 1)
+}
+
+fn readPair(
+    &file KeyFile,
+    current i32,
+    line String,
+    trimmed String,
+    damaged bool
+) Result<i32, Problem> {
+    const equals = byteIndex(trimmed, 61, 0)
+    if equals <= 0 return .Err(notPair(line))
+    if current < 0 {
+        return .Err(
+            fault(.GroupNotFound, "Key file does not start with a group")
+        )
+    }
+    const size = text.ByteLen(trimmed)
+    const at = offsetOr(equals, size)
+    const key = trimEnd(texts.Slice(trimmed, 0, at))
+    const value = trimStart(texts.Slice(trimmed, at + 1, size))
+    if !isKeyName(key) {
+        return .Err(fault(.Parse, "Invalid key name: " + key))
+    }
+    const keep = file.keepTranslations || interesting(key, file.languages)
+    if !keep return .Ok(current)
+    file.addPair(current, key, value, damaged)
+    .Ok(current)
+}
+
+// Reads one line into a file, given the group the lines belong to, or -1
+// before the first group, and returns the group the next line belongs to.
+fn feed(
+    &file KeyFile,
+    current i32,
+    raw String,
+    damaged bool
+) Result<i32, Problem> {
+    var line = text.Copy(raw)
+    const size = text.ByteLen(raw)
+    if size > 0 && texts.ByteAt(raw, size - 1) == 13 {
+        line = texts.Slice(raw, 0, size - 1)
+    }
+    const trimmed = trimStart(line)
+    if trimmed == "" || texts.ByteAt(trimmed, 0) == 35 {
+        if file.keepComments {
+            const end = endOfGroup(file, current)
+            file.insert(end, "c", "", line, false)
+        }
+        return .Ok(current)
+    }
+    match groupLine(trimmed) {
+        Some(name): {
+            return readGroup(&file, name)
+        }
+        None: {}
+    }
+    readPair(&file, current, line, trimmed, damaged)
+}
+
+fn parseWith(
+    source String,
+    flags Flags,
+    $languages texts.List
+) Result<KeyFile, Problem> {
+    var file = emptyFile(flags, $languages)
+    var current = -1
+    const lines = texts.Split(source, 10)
+    var count = lines.Len()
+    if lines.Is(count - 1, "") {
+        count -= 1
+    }
+    var index = 0
+    while index < count {
+        const fed = feed(&file, current, lines.At(index), false)
+        match fed {
+            Ok(next): {
+                current = next
+            }
+            Err(problem): {
+                return .Err(problem)
+            }
+        }
+        index += 1
+    }
+    .Ok(file)
+}
+
+fn byteOf(data bytes.Bytes, at u64) u64 {
+    match data.At(at) {
+        Ok(value): value
+        Err(_): 0
+    }
+}
+
+fn valueDamaged(line bytes.Bytes, size u64) bool {
+    var at u64 = 0
+    while at < size && byteOf(line, at) != 61 {
+        at += 1
+    }
+    if at >= size return false
+    const value = line.Slice(at + 1, size) else {
+        return true
+    }
+    match value.Text() {
+        Ok(_): false
+        Err(_): true
+    }
+}
+
+fn feedBytes(
+    &file KeyFile,
+    current i32,
+    data bytes.Bytes,
+    start u64,
+    end u64
+) Result<i32, Problem> {
+    const line = data.Slice(start, end) else {
+        return .Err(fault(.Parse, "Key file could not be read"))
+    }
+    match line.Text() {
+        Ok(written): {
+            return feed(&file, current, written, false)
+        }
+        Err(_): {}
+    }
+    const damaged = valueDamaged(line, end - start)
+    feed(&file, current, texts.MadeValid(line), damaged)
+}
+
+fn bytesWith(
+    data bytes.Bytes,
+    flags Flags,
+    $languages texts.List
+) Result<KeyFile, Problem> {
+    match data.Text() {
+        Ok(written): {
+            return parseWith(written, flags, $languages)
+        }
+        Err(_): {}
+    }
+    const size = data.Len() else {
+        return .Err(fault(.Parse, "Key file could not be read"))
+    }
+    var file = emptyFile(flags, $languages)
+    var current = -1
+    var start u64 = 0
+    var at u64 = 0
+    while at <= size {
+        const last = at == size
+        if last && start >= size break
+        if last || byteOf(data, at) == 10 {
+            const fed = feedBytes(&file, current, data, start, at)
+            match fed {
+                Ok(next): {
+                    current = next
+                }
+                Err(problem): {
+                    return .Err(problem)
+                }
+            }
+            start = at + 1
+        }
+        at += 1
+    }
+    .Ok(file)
+}

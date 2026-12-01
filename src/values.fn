@@ -1,0 +1,278 @@
+package keyfile
+
+import reals
+import std.format
+import std.text
+import texts
+
+fn escapeOf(code u64, list bool) Option<String> {
+    if code == 115 return .Some(" ")
+    if code == 110 return .Some("\n")
+    if code == 116 return .Some("\t")
+    if code == 114 return .Some("\r")
+    if code == 92 return .Some("\\")
+    if list && code == 59 return .Some(";")
+    .None
+}
+
+// Undoes the escapes of a value. A list is split into pieces at the
+// semicolons that are not escaped. Nothing is returned when an escape is
+// unknown.
+fn unescape(value String, list bool, &pieces texts.List) Option<String> {
+    var current = ""
+    const size = text.ByteLen(value)
+    var start u64 = 0
+    var at u64 = 0
+    while at < size {
+        const code = texts.ByteAt(value, at)
+        if code == 92 {
+            if at + 1 >= size return .None
+            const next = texts.ByteAt(value, at + 1)
+            match escapeOf(next, list) {
+                Some(meant): {
+                    current += texts.Slice(value, start, at) + meant
+                }
+                None: {
+                    return .None
+                }
+            }
+            at += 2
+            start = at
+            continue
+        }
+        if list && code == 59 {
+            current += texts.Slice(value, start, at)
+            pieces.Append($current)
+            current = ""
+            at += 1
+            start = at
+            continue
+        }
+        at += 1
+    }
+    current += texts.Slice(value, start, size)
+    if list && current != "" {
+        pieces.Append(text.Copy(current))
+    }
+    .Some(current)
+}
+
+fn escapedByte(code u64, leading bool, list bool) Option<String> {
+    if code == 32 && leading return .Some("\\s")
+    if code == 9 && leading return .Some("\\t")
+    if code == 10 return .Some("\\n")
+    if code == 13 return .Some("\\r")
+    if code == 92 return .Some("\\\\")
+    if list && code == 59 return .Some("\\;")
+    .None
+}
+
+fn keepsLeading(code u64, list bool) bool {
+    code == 32 || code == 9 || code == 10 || code == 13 ||
+        (list && code == 59)
+}
+
+fn escape(value String, list bool) String {
+    var out = ""
+    var leading = true
+    const size = text.ByteLen(value)
+    var start u64 = 0
+    var at u64 = 0
+    while at < size {
+        const code = texts.ByteAt(value, at)
+        const written = escapedByte(code, leading, list)
+        if !keepsLeading(code, list) {
+            leading = false
+        }
+        match written {
+            Some(escaped): {
+                out += texts.Slice(value, start, at) + escaped
+                start = at + 1
+            }
+            None: {}
+        }
+        at += 1
+    }
+    out + texts.Slice(value, start, size)
+}
+
+fn joined(items texts.List) String {
+    var out = ""
+    var index = 0
+    while index < items.Len() {
+        out += escape(items.At(index), true) + ";"
+        index += 1
+    }
+    out
+}
+
+fn booleanOf(value String) Option<bool> {
+    const word = trimEnd(value)
+    if word == "true" || word == "1" return .Some(true)
+    if word == "false" || word == "0" return .Some(false)
+    .None
+}
+
+fn maxUnsigned() u64 {
+    const zero u64 = 0
+    ~zero
+}
+
+// A number read as the C library's `strtoull` reads one, in base ten.
+struct scanned {
+    digits bool
+    negative bool
+    magnitude u64
+    overflow bool
+    end u64
+}
+
+fn scan(value String) scanned {
+    const size = text.ByteLen(value)
+    var at u64 = 0
+    while at < size && asciiSpace(texts.ByteAt(value, at)) {
+        at += 1
+    }
+    var negative = false
+    if at < size && (texts.ByteAt(value, at) == 45 ||
+        texts.ByteAt(value, at) == 43) {
+        negative = texts.ByteAt(value, at) == 45
+        at += 1
+    }
+    const first = at
+    var magnitude u64 = 0
+    var overflow = false
+    while at < size {
+        const code = texts.ByteAt(value, at)
+        if code < 48 || code > 57 break
+        const digit = code - 48
+        if magnitude > (maxUnsigned() - digit) / 10 {
+            overflow = true
+        }
+        if !overflow {
+            magnitude = magnitude * 10 + digit
+        }
+        at += 1
+    }
+    const digits = at > first
+    var end = at
+    if !digits {
+        end = 0
+    }
+    scanned {
+        digits = digits
+        negative = negative
+        magnitude = magnitude
+        overflow = overflow
+        end = end
+    }
+}
+
+fn signedLimit() u64 {
+    maxUnsigned() >> 1
+}
+
+fn signed(number scanned) i64 {
+    const limit = signedLimit()
+    const positive = i64.From(limit) else {
+        return 0
+    }
+    if number.negative {
+        if number.overflow || number.magnitude > limit return -positive - 1
+        const part = i64.From(number.magnitude) else {
+            return 0
+        }
+        return -part
+    }
+    if number.overflow || number.magnitude > limit return positive
+    const part = i64.From(number.magnitude) else {
+        return 0
+    }
+    part
+}
+
+fn integerOf(value String) Option<i32> {
+    const size = text.ByteLen(value)
+    if size == 0 return .None
+    const number = scan(value)
+    if number.end < size && !asciiSpace(texts.ByteAt(value, number.end)) {
+        return .None
+    }
+    const limit = signedLimit()
+    if number.overflow return .None
+    if !number.negative && number.magnitude > limit return .None
+    if number.negative && number.magnitude > limit + 1 return .None
+    const wide = signed(number)
+    const narrow = i32.From(wide) else {
+        return .None
+    }
+    .Some(narrow)
+}
+
+fn whole(value String, number scanned) bool {
+    const size = text.ByteLen(value)
+    size > 0 && number.digits && number.end == size
+}
+
+fn int64Of(value String) Option<i64> {
+    const number = scan(value)
+    if !whole(value, number) return .None
+    .Some(signed(number))
+}
+
+fn uint64Of(value String) Option<u64> {
+    const number = scan(value)
+    if !whole(value, number) return .None
+    if number.overflow return .Some(maxUnsigned())
+    if number.negative && number.magnitude != 0 {
+        return .Some(maxUnsigned() - number.magnitude + 1)
+    }
+    .Some(number.magnitude)
+}
+
+fn doubleOf(value String) Option<f64> {
+    const read = reals.Scan(value)
+    if read.Used == 0 || read.Used != text.ByteLen(value) return .None
+    .Some(read.Value)
+}
+
+fn uninterpretable(key String) Problem {
+    fault(
+        .InvalidValue,
+        "Key file contains key " + quoted(key) +
+        " which has a value that cannot be interpreted."
+    )
+}
+
+fn uninterpretableIn(group String, key String) Problem {
+    fault(
+        .InvalidValue,
+        "Key file contains key " + quoted(key) + " in group " +
+        quoted(group) + " which has a value that cannot be interpreted."
+    )
+}
+
+fn expected(group String, key String, value String, kind String) Problem {
+    fault(
+        .InvalidValue,
+        "Key " + quoted(key) + " in group " + quoted(group) +
+        " has value " + quoted(value) + " where " + kind +
+        " was expected"
+    )
+}
+
+fn notText(key String, value String) Problem {
+    fault(
+        .UnknownEncoding,
+        "Key file contains key " + quoted(key) + " with value " +
+        quoted(value) + " which is not UTF-8"
+    )
+}
+
+fn formatSigned(value i64) String {
+    format.I64(value)
+}
+
+fn formatUnsigned(value u64) String {
+    format.U64(value)
+}

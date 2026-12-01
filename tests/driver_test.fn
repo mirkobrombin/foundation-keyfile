@@ -1,0 +1,384 @@
+package keyfile
+
+import reals
+import std.format
+import std.text
+import texts
+
+fn failureCode(kind Failure) i32 {
+    match kind {
+        UnknownEncoding: 0
+        Parse: 1
+        NotFound: 2
+        KeyNotFound: 3
+        GroupNotFound: 4
+        InvalidValue: 5
+    }
+}
+
+fn octal(code u64) String {
+    format.U64(code / 64) + format.U64((code / 8) % 8) + format.U64(code % 8)
+}
+
+fn letterEscape(code u64) String {
+    const codes = texts.Split("8:12:10:13:9:11:92:34", 58)
+    const letters = texts.Split("b:f:n:r:t:v:\\:\"", 58)
+    var index = 0
+    while index < codes.Len() {
+        if codes.Is(index, format.U64(code)) return "\\" + letters.At(index)
+        index += 1
+    }
+    ""
+}
+
+fn shownByte(code u64) String {
+    const letter = letterEscape(code)
+    if letter != "" return letter
+    "\\" + octal(code)
+}
+
+fn plainByte(code u64, keepHigh bool) bool {
+    if code >= 32 && code < 127 && code != 92 && code != 34 return true
+    keepHigh && code >= 128 && code <= 247
+}
+
+fn escaped(value String, keepHigh bool) String {
+    var out = ""
+    const size = text.ByteLen(value)
+    var start u64 = 0
+    var at u64 = 0
+    while at < size {
+        const code = texts.ByteAt(value, at)
+        if !plainByte(code, keepHigh) {
+            out += texts.Slice(value, start, at) + shownByte(code)
+            start = at + 1
+        }
+        at += 1
+    }
+    out + texts.Slice(value, start, size)
+}
+
+fn compressedByte(code u64) String {
+    if code == 110 return "\n"
+    if code == 116 return "\t"
+    if code == 114 return "\r"
+    if code == 98 return texts.FromCode(8)
+    if code == 102 return texts.FromCode(12)
+    if code == 118 return texts.FromCode(11)
+    texts.FromCode(code)
+}
+
+fn compressed(value String) String {
+    var out = ""
+    const size = text.ByteLen(value)
+    var start u64 = 0
+    var at u64 = 0
+    while at < size {
+        if texts.ByteAt(value, at) == 92 && at + 1 < size {
+            out += texts.Slice(value, start, at) +
+                compressedByte(texts.ByteAt(value, at + 1))
+            at += 2
+            start = at
+            continue
+        }
+        at += 1
+    }
+    out + texts.Slice(value, start, size)
+}
+
+fn failed(problem Problem) String {
+    "error: " + format.I32(failureCode(problem.Kind)) + " " +
+        escaped(problem.Message, true)
+}
+
+fn listed(items texts.List) String {
+    var out = "list " + format.I32(items.Len())
+    var index = 0
+    while index < items.Len() {
+        out += " [" + escaped(items.At(index), false) + "]"
+        index += 1
+    }
+    out
+}
+
+fn shownText(label String, found Result<String, Problem>) String {
+    match found {
+        Ok(value): label + " " + escaped(value, false)
+        Err(problem): failed(problem)
+    }
+}
+
+fn shownList(found Result<texts.List, Problem>) String {
+    match found {
+        Ok(items): listed(items)
+        Err(problem): failed(problem)
+    }
+}
+
+fn shownOption(label String, found Option<String>) String {
+    match found {
+        Some(value): label + " " + escaped(value, false)
+        None: label + " none"
+    }
+}
+
+fn shownComment(found Result<Option<String>, Problem>) String {
+    match found {
+        Ok(comment): shownOption("comment", comment)
+        Err(problem): failed(problem)
+    }
+}
+
+fn done(result Result<void, Problem>) String {
+    match result {
+        Ok: "ok"
+        Err(problem): failed(problem)
+    }
+}
+
+fn flag(value bool) String {
+    if value return "1"
+    "0"
+}
+
+fn languagesFor(setting String) texts.List {
+    languagesOf(setting, aliasesFrom(""))
+}
+
+fn reading(file KeyFile, fields texts.List, setting String) String {
+    const op = fields.At(0)
+    const group = fields.At(1)
+    const key = fields.At(2)
+    if op == "raw" return shownText("raw", file.Value(group, key))
+    if op == "str" return shownText("str", file.String(group, key))
+    if op == "list" return shownList(file.StringList(group, key))
+    if op == "loc" return localeText(file, fields, setting)
+    if op == "loclist" return localeList(file, fields, setting)
+    if op == "locfor" return localeOf(file, fields, setting)
+    numbers(file, op, group, key)
+}
+
+fn languagesOfOp(fields texts.List, setting String) texts.List {
+    if fields.Len() >= 4 return LocaleVariants(fields.At(3))
+    languagesFor(setting)
+}
+
+fn localeText(file KeyFile, fields texts.List, setting String) String {
+    const languages = languagesOfOp(fields, setting)
+    shownText(
+        "loc",
+        file.localeWith(fields.At(1), fields.At(2), languages)
+    )
+}
+
+fn localeList(file KeyFile, fields texts.List, setting String) String {
+    const languages = languagesOfOp(fields, setting)
+    shownList(file.localeListWith(fields.At(1), fields.At(2), languages))
+}
+
+fn localeOf(file KeyFile, fields texts.List, setting String) String {
+    const languages = languagesOfOp(fields, setting)
+    shownOption(
+        "locfor",
+        file.localeOfWith(fields.At(1), fields.At(2), languages)
+    )
+}
+
+fn booleanText(file KeyFile, group String, key String) String {
+    match file.Boolean(group, key) {
+        Ok(value): "bool " + flag(value)
+        Err(problem): failed(problem)
+    }
+}
+
+fn integerText(file KeyFile, group String, key String) String {
+    match file.Integer(group, key) {
+        Ok(value): "int " + format.I32(value)
+        Err(problem): failed(problem)
+    }
+}
+
+fn int64Text(file KeyFile, group String, key String) String {
+    match file.Int64(group, key) {
+        Ok(value): "int64 " + format.I64(value)
+        Err(problem): failed(problem)
+    }
+}
+
+fn uint64Text(file KeyFile, group String, key String) String {
+    match file.Uint64(group, key) {
+        Ok(value): "uint64 " + format.U64(value)
+        Err(problem): failed(problem)
+    }
+}
+
+fn numbers(file KeyFile, op String, group String, key String) String {
+    if op == "bool" return booleanText(file, group, key)
+    if op == "int" return integerText(file, group, key)
+    if op == "int64" return int64Text(file, group, key)
+    if op == "uint64" return uint64Text(file, group, key)
+    match file.Double(group, key) {
+        Ok(value): "double " + reals.General(value, 17)
+        Err(problem): failed(problem)
+    }
+}
+
+fn commentOf(file KeyFile, group String, key String) String {
+    if group == "-" return shownOption("comment", file.TopComment())
+    if key == "-" || key == "" return shownComment(file.GroupComment(group))
+    shownComment(file.KeyComment(group, key))
+}
+
+fn setComment(
+    &file KeyFile,
+    group String,
+    key String,
+    value String
+) String {
+    if group == "-" {
+        file.SetTopComment(value)
+        return "ok"
+    }
+    if key == "-" return done(file.SetGroupComment(group, value))
+    done(file.SetKeyComment(group, key, value))
+}
+
+fn removeComment(&file KeyFile, group String, key String) String {
+    if group == "-" {
+        file.RemoveTopComment()
+        return "ok"
+    }
+    if key == "-" || key == "" return done(file.RemoveGroupComment(group))
+    done(file.RemoveKeyComment(group, key))
+}
+
+fn writing(&file KeyFile, fields texts.List) String {
+    const op = fields.At(0)
+    const group = fields.At(1)
+    const key = fields.At(2)
+    const value = fields.At(3)
+    if op == "set" return done(file.Set(group, key, value))
+    if op == "setstr" return done(file.SetString(group, key, compressed(value)))
+    if op == "setlist" {
+        const items = texts.Split(compressed(value), 124)
+        return done(file.SetStringList(group, key, items))
+    }
+    if op == "setloc" {
+        const phrase = compressed(fields.At(4))
+        return done(file.SetLocaleString(group, key, value, phrase))
+    }
+    if op == "setbool" return done(file.SetBoolean(group, key, value == "1"))
+    if op == "setint" {
+        match int64Of(value) {
+            Some(number): {
+                return done(file.SetInt64(group, key, number))
+            }
+            None: {
+                return "bad number"
+            }
+        }
+    }
+    setComment(&file, group, key, compressed(value))
+}
+
+fn listing(file KeyFile, op String, group String) String {
+    if op == "dump" return "dump " + escaped(file.Text(), false)
+    if op == "groups" return listed(file.Groups())
+    if op == "start" return shownOption("start", file.Start())
+    shownList(file.Keys(group))
+}
+
+fn changing(&file KeyFile, op String, group String, key String) String {
+    if op == "delkey" return done(file.RemoveKey(group, key))
+    if op == "delgroup" return done(file.RemoveGroup(group))
+    removeComment(&file, group, key)
+}
+
+fn apply(&file KeyFile, line String, setting String) String {
+    const fields = texts.Split(line, 9)
+    const op = fields.At(0)
+    const group = fields.At(1)
+    const key = fields.At(2)
+    const lists = texts.Split("dump:groups:start:keys", 58)
+    if lists.Contains(op) return listing(file, op, group)
+    if op == "has" {
+        return "has " + flag(file.HasGroup(group)) + " " +
+            flag(file.HasKey(group, key))
+    }
+    if op == "comment" return commentOf(file, group, key)
+    if op == "langs" return langs(languagesFor(setting))
+    if op == "variants" return listed(LocaleVariants(group))
+    const changes = texts.Split("delkey:delgroup:delcomment", 58)
+    if changes.Contains(op) return changing(&file, op, group, key)
+    if text.ByteLen(op) >= 3 && texts.Slice(op, 0, 3) == "set" {
+        return writing(&file, fields)
+    }
+    reading(file, fields, setting)
+}
+
+fn langs(languages texts.List) String {
+    var out = "langs"
+    var index = 0
+    while index < languages.Len() {
+        out += " [" + languages.At(index) + "]"
+        index += 1
+    }
+    out
+}
+
+fn flagsOf(code i32) Flags {
+    Flags {
+        KeepComments = code == 1 || code == 3
+        KeepTranslations = code == 2 || code == 3
+    }
+}
+
+// Loads a body given in hexadecimal and runs the operations on it, one per
+// line, writing what GLib's oracle writes for them.
+fn run(code i32, body String, ops String, setting String) String {
+    const data = texts.FromHex(body) else {
+        return "bad body"
+    }
+    const loaded = bytesWith(data, flagsOf(code), languagesFor(setting))
+    const parsed = loaded else problem {
+        return failed(problem) + "\n"
+    }
+    var file = parsed
+    var out = "loaded\n"
+    if ops == "" return out
+    const lines = texts.Split(ops, 10)
+    var index = 0
+    while index < lines.Len() {
+        out += apply(&file, lines.At(index), setting) + "\n"
+        index += 1
+    }
+    out
+}
+
+// Chooses the language setting an environment given as `NAME=value`
+// words picks.
+fn settingOf(environment String) String {
+    const words = texts.Split(environment, 32)
+    const names = settingNames()
+    var values = texts.NewList()
+    var index = 0
+    while index < names.Len() {
+        values.Append(valueIn(words, names.At(index)))
+        index += 1
+    }
+    chosenSetting(values)
+}
+
+fn valueIn(words texts.List, name String) String {
+    const prefix = name + "="
+    const size = text.ByteLen(prefix)
+    var index = 0
+    while index < words.Len() {
+        const word = words.At(index)
+        if text.ByteLen(word) >= size && texts.Slice(word, 0, size) == prefix {
+            return texts.Slice(word, size, text.ByteLen(word))
+        }
+        index += 1
+    }
+    ""
+}
